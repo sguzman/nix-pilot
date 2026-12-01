@@ -3,7 +3,7 @@ set -uo pipefail
 mode=${1:-cached}
 selection=${2:-all}
 case "$mode" in cached|all|versions) ;; *) echo "Unknown mode: $mode" >&2; exit 2;; esac
-case "$selection" in all|default|rust|cpp|lean|python|lisp|lua|latex|graphics|nvidia|interop) ;; *) echo "Unknown ecosystem: $selection" >&2; exit 2;; esac
+case "$selection" in all|default|rust|cpp|lean|python|lisp|lua|latex|graphics|nvidia|wasm|interop) ;; *) echo "Unknown ecosystem: $selection" >&2; exit 2;; esac
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 declare -A roots
@@ -317,6 +317,47 @@ CUDA
     echo "NOTE: host nvidia-smi unavailable"
   fi
 )
+wasm_test() (
+  set -e
+  mkdir -p "$tmp/wasm-smoke"
+  cd "$tmp/wasm-smoke"
+  export PATH="$1:$PATH"
+  cat > smoke.rs <<'RUST'
+#[unsafe(no_mangle)]
+pub extern "C" fn answer() -> i32 { 42 }
+RUST
+  "$1/rustc" --edition=2024 --target wasm32-unknown-unknown --crate-type cdylib -C opt-level=2 smoke.rs -o rust.wasm
+  cat > smoke.c <<'C'
+int answer(void) { return 42; }
+C
+  cat > smoke.cpp <<'CPP'
+extern "C" int answer() { return 42; }
+CPP
+  "$1/clang" --target=wasm32-unknown-unknown -nostdlib -fuse-ld="$1/wasm-ld" -Wl,--no-entry -Wl,--export=answer smoke.c -o c.wasm
+  "$1/clang++" --target=wasm32-unknown-unknown -nostdlib -fuse-ld="$1/wasm-ld" -Wl,--no-entry -Wl,--export=answer smoke.cpp -o cpp.wasm
+  cat > smoke.wat <<'WAT'
+(module (func (export "answer") (result i32) i32.const 42))
+WAT
+  "$1/wat2wasm" smoke.wat -o wat.wasm
+  for module in rust c cpp wat; do
+    "$1/wasm-tools" validate "$module.wasm"
+    "$1/wasm-opt" -O2 "$module.wasm" -o "$module-opt.wasm"
+    "$1/wasm-tools" validate "$module-opt.wasm"
+    "$1/wasmtime" run --invoke answer "$module-opt.wasm" > "$module.txt"
+    grep -x '42' "$module.txt"
+  done
+  "$1/wasm2wat" wat.wasm -o roundtrip.wat
+  "$1/wat2wasm" roundtrip.wat -o roundtrip.wasm
+  "$1/wasm-tools" validate roundtrip.wasm
+  cat > wasi.c <<'C'
+#include <stdio.h>
+int main(void) { puts("wasi-ok"); return 0; }
+C
+  "$1/nix-pilot-wasi-clang" wasi.c -o wasi.wasm
+  "$1/wasm-tools" validate wasi.wasm
+  "$1/wasmtime" run wasi.wasm > wasi.txt
+  grep -x wasi-ok wasi.txt
+)
 interop_test() (
   set -e
   cd "$tmp"
@@ -331,7 +372,7 @@ interop_test() (
   done
 )
 printf 'NIX PILOT — %s\n' "$mode"
-for name in default rust cpp lean python lisp lua latex graphics nvidia; do
+for name in default rust cpp lean python lisp lua latex graphics nvidia wasm; do
   if [[ "$selection" != all && "$selection" != "$name" && ! ( "$selection" == interop && ( "$name" == rust || "$name" == cpp || "$name" == python || "$name" == lisp || "$name" == lua ) ) ]]; then continue; fi
   if ! resolve "$name"; then continue; fi
   bin="${roots[$name]}/bin"
@@ -339,6 +380,7 @@ for name in default rust cpp lean python lisp lua latex graphics nvidia; do
     default) version nom "$bin/nom" --version;;
     rust) version rustc "$bin/rustc" --version; version cargo "$bin/cargo" --version; version rustfmt "$bin/rustfmt" --version; version clippy "$bin/cargo-clippy" --version; version rust-analyzer "$bin/rust-analyzer" --version;;
     cpp) for t in gcc g++ clang clang++ llvm-as cmake ninja gdb lldb mold; do version "$t" "$bin/$t" --version; done;;
+    wasm) for t in wasmtime wasm-opt wat2wasm wasm-tools wasm-pack; do version "$t" "$bin/$t" --version; done;;
     nvidia) for t in nvcc cuobjdump nvdisasm nvtop; do version "$t" "$bin/$t" --version; done;;
     graphics) version glslang "$bin/glslang" --version; version glslc "$bin/glslc" --version; version spirv-val "$bin/spirv-val" --version; for t in raylib glfw3 sdl3 vulkan egl gl; do version "$t" "$bin/nix-pilot-graphics-env" "$bin/pkg-config" --modversion "$t"; done;;
     latex) for t in pdflatex lualatex xelatex latexmk bibtex biber latexindent chktex; do version "$t" "$bin/$t" --version; done; version pdfinfo "$bin/pdfinfo" -v;;
@@ -352,6 +394,7 @@ for name in default rust cpp lean python lisp lua latex graphics nvidia; do
     default) run_test general "$bin/nom" --version;;
     rust) (rust_test "$bin"); if [[ $? == 0 ]]; then report PASS "Rust compile + Cargo test"; else report FAIL "Rust compile + Cargo test"; fi;;
     cpp) (cpp_test "$bin"); if [[ $? == 0 ]]; then report PASS "GCC + Clang + LLVM + CMake"; else report FAIL "GCC + Clang + LLVM + CMake"; fi;;
+    wasm) (wasm_test "$bin"); if [[ $? == 0 ]]; then report PASS "WebAssembly Rust + C/C++ + WASI + validation + execution"; else report FAIL "WebAssembly Rust + C/C++ + WASI + validation + execution"; fi;;
     nvidia) (nvidia_test "$bin"); if [[ $? == 0 ]]; then report PASS "CUDA SM86 compilation + binary inspection"; else report FAIL "CUDA SM86 compilation + binary inspection"; fi;;
     graphics) (graphics_test "$bin"); if [[ $? == 0 ]]; then report PASS "Graphics shaders + SPIR-V + software Vulkan"; else report FAIL "Graphics shaders + SPIR-V + software Vulkan"; fi;;
     latex) (latex_test "$bin"); if [[ $? == 0 ]]; then report PASS "LaTeX engines + bibliography + formatting + PDF inspection"; else report FAIL "LaTeX engines + bibliography + formatting + PDF inspection"; fi;;

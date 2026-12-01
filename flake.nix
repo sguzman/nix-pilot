@@ -210,6 +210,20 @@
         '')
       ];
 
+      # Reuse native Rust and LLVM 23 for freestanding WebAssembly.
+      # WASI libc is target-specific; no separate SDK/compiler is needed.
+      wasiLibc = pkgs.pkgsCross.wasi32.libc;
+      wasmTools = with pkgs; [
+        wasmtime binaryen wabt wasm-tools wasm-pack
+        rust.rustc llvm.clang llvm.lld
+        (writeShellScriptBin "nix-pilot-wasi-clang" ''
+          exec ${llvm.clang}/bin/clang --target=wasm32-wasi \
+            --sysroot=${wasiLibc} -isystem ${lib.getDev wasiLibc}/include \
+            -L${lib.getLib wasiLibc}/lib \
+            -B${lib.getLib wasiLibc}/lib -fuse-ld=${llvm.lld}/bin/wasm-ld "$@"
+        '')
+      ];
+
       bundles = {
         default = generalTools;
         rust = rustTools;
@@ -221,6 +235,7 @@
         latex = latexTools;
         graphics = graphicsTools;
         nvidia = nvidiaTools;
+        wasm = wasmTools;
       };
 
       mkBundle = name: paths: pkgs.buildEnv {
@@ -271,6 +286,7 @@
         check-latex = mkCheck "cached" "latex";
         check-graphics = mkCheck "cached" "graphics";
         check-nvidia = mkCheck "cached" "nvidia";
+        check-wasm = mkCheck "cached" "wasm";
         mathlib = {
           type = "app";
           program = "${mathlibApp}/bin/nix-pilot-mathlib";

@@ -3,7 +3,7 @@ set -uo pipefail
 mode=${1:-cached}
 selection=${2:-all}
 case "$mode" in cached|all|versions) ;; *) echo "Unknown mode: $mode" >&2; exit 2;; esac
-case "$selection" in all|default|rust|cpp|lean|python|lisp|lua|latex|graphics|interop) ;; *) echo "Unknown ecosystem: $selection" >&2; exit 2;; esac
+case "$selection" in all|default|rust|cpp|lean|python|lisp|lua|latex|graphics|nvidia|interop) ;; *) echo "Unknown ecosystem: $selection" >&2; exit 2;; esac
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 declare -A roots
@@ -294,6 +294,29 @@ GLSL
   cat vulkan.txt
   grep -Ei 'llvmpipe|lavapipe' vulkan.txt
 )
+nvidia_test() (
+  set -e
+  mkdir -p "$tmp/nvidia-smoke"
+  cd "$tmp/nvidia-smoke"
+  cat > smoke.cu <<'CUDA'
+#include <cuda_runtime.h>
+extern "C" __global__ void pilot(int *out) {
+    *out = 42;
+}
+CUDA
+  "$1/nix-pilot-nvcc" -arch=sm_86 --cubin smoke.cu -o smoke.cubin
+  test -s smoke.cubin
+  "$1/nvdisasm" smoke.cubin > smoke.sass
+  grep -F pilot smoke.sass
+  "$1/cuobjdump" --dump-elf smoke.cubin > smoke.elf.txt
+  test -s smoke.elf.txt
+  # Host driver discovery is diagnostic only; do not launch GPU kernels.
+  if command -v nvidia-smi >/dev/null 2>&1; then
+    nvidia-smi --query-gpu=name,driver_version --format=csv,noheader || echo "NOTE: host NVIDIA driver query failed"
+  else
+    echo "NOTE: host nvidia-smi unavailable"
+  fi
+)
 interop_test() (
   set -e
   cd "$tmp"
@@ -308,7 +331,7 @@ interop_test() (
   done
 )
 printf 'NIX PILOT — %s\n' "$mode"
-for name in default rust cpp lean python lisp lua latex graphics; do
+for name in default rust cpp lean python lisp lua latex graphics nvidia; do
   if [[ "$selection" != all && "$selection" != "$name" && ! ( "$selection" == interop && ( "$name" == rust || "$name" == cpp || "$name" == python || "$name" == lisp || "$name" == lua ) ) ]]; then continue; fi
   if ! resolve "$name"; then continue; fi
   bin="${roots[$name]}/bin"
@@ -316,6 +339,7 @@ for name in default rust cpp lean python lisp lua latex graphics; do
     default) version nom "$bin/nom" --version;;
     rust) version rustc "$bin/rustc" --version; version cargo "$bin/cargo" --version; version rustfmt "$bin/rustfmt" --version; version clippy "$bin/cargo-clippy" --version; version rust-analyzer "$bin/rust-analyzer" --version;;
     cpp) for t in gcc g++ clang clang++ llvm-as cmake ninja gdb lldb mold; do version "$t" "$bin/$t" --version; done;;
+    nvidia) for t in nvcc cuobjdump nvdisasm nvtop; do version "$t" "$bin/$t" --version; done;;
     graphics) version glslang "$bin/glslang" --version; version glslc "$bin/glslc" --version; version spirv-val "$bin/spirv-val" --version; for t in raylib glfw3 sdl3 vulkan egl gl; do version "$t" "$bin/nix-pilot-graphics-env" "$bin/pkg-config" --modversion "$t"; done;;
     latex) for t in pdflatex lualatex xelatex latexmk bibtex biber latexindent chktex; do version "$t" "$bin/$t" --version; done; version pdfinfo "$bin/pdfinfo" -v;;
     lua) version lua "$bin/lua" -v; version luajit "$bin/luajit" -v; version luarocks "$bin/luarocks" --version; version busted "$bin/busted" --version; version stylua "$bin/stylua" --version;;
@@ -328,6 +352,7 @@ for name in default rust cpp lean python lisp lua latex graphics; do
     default) run_test general "$bin/nom" --version;;
     rust) (rust_test "$bin"); if [[ $? == 0 ]]; then report PASS "Rust compile + Cargo test"; else report FAIL "Rust compile + Cargo test"; fi;;
     cpp) (cpp_test "$bin"); if [[ $? == 0 ]]; then report PASS "GCC + Clang + LLVM + CMake"; else report FAIL "GCC + Clang + LLVM + CMake"; fi;;
+    nvidia) (nvidia_test "$bin"); if [[ $? == 0 ]]; then report PASS "CUDA SM86 compilation + binary inspection"; else report FAIL "CUDA SM86 compilation + binary inspection"; fi;;
     graphics) (graphics_test "$bin"); if [[ $? == 0 ]]; then report PASS "Graphics shaders + SPIR-V + software Vulkan"; else report FAIL "Graphics shaders + SPIR-V + software Vulkan"; fi;;
     latex) (latex_test "$bin"); if [[ $? == 0 ]]; then report PASS "LaTeX engines + bibliography + formatting + PDF inspection"; else report FAIL "LaTeX engines + bibliography + formatting + PDF inspection"; fi;;
     lua) (lua_test "$bin"); if [[ $? == 0 ]]; then report PASS "Lua + LuaJIT + Busted + StyLua"; else report FAIL "Lua + LuaJIT + Busted + StyLua"; fi;;

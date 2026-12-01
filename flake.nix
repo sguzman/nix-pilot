@@ -195,6 +195,21 @@
         '')
       ];
 
+      # Modular CUDA compiler tools, using the upstream supported GCC backend.
+      # No host driver replacement, no full toolkit or ML libraries.
+      cuda = pkgs.cudaPackages;
+      nvidiaTools = [
+        cuda.cuda_nvcc cuda.cuda_cudart cuda.cuda_crt cuda.cccl
+        cuda.cuda_cuobjdump cuda.cuda_nvdisasm
+        pkgs.nvtopPackages.nvidia
+        (pkgs.writeShellScriptBin "nix-pilot-nvcc" ''
+          exec ${cuda.cuda_nvcc}/bin/nvcc \
+            -I${cuda.cuda_cudart}/include -I${cuda.cuda_crt}/include \
+            -I${cuda.cccl}/include -L${cuda.cuda_cudart}/lib \
+            -Xlinker -rpath -Xlinker ${cuda.cuda_cudart}/lib "$@"
+        '')
+      ];
+
       bundles = {
         default = generalTools;
         rust = rustTools;
@@ -205,6 +220,7 @@
         lua = luaTools;
         latex = latexTools;
         graphics = graphicsTools;
+        nvidia = nvidiaTools;
       };
 
       mkBundle = name: paths: pkgs.buildEnv {
@@ -254,6 +270,7 @@
         check-lua = mkCheck "cached" "lua";
         check-latex = mkCheck "cached" "latex";
         check-graphics = mkCheck "cached" "graphics";
+        check-nvidia = mkCheck "cached" "nvidia";
         mathlib = {
           type = "app";
           program = "${mathlibApp}/bin/nix-pilot-mathlib";

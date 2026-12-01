@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+set -uo pipefail
+mode=${1:-cached}
+selection=${2:-all}
+case "$mode" in cached|all|versions) ;; *) echo "Unknown mode: $mode" >&2; exit 2;; esac
+case "$selection" in all|default|rust|cpp|lean|interop) ;; *) echo "Unknown ecosystem: $selection" >&2; exit 2;; esac
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+declare -A roots
+pass=0 fail=0 miss=0
+report() {
+  printf '%-5s %s\n' "$1" "$2"
+  case "$1" in PASS) ((pass+=1));; FAIL) ((fail+=1));; MISS) ((miss+=1));; esac
+}
+resolve() {
+  local name=$1 path
+  if [[ "$mode" == all ]]; then
+    if ! nom build ".#$name" --out-link "$([[ $name == default ]] && echo result || echo "result-$name")" >&2; then
+      report FAIL "$name (build failed)"; return 1
+    fi
+  fi
+  if ! path=$(nix eval --offline --raw ".#packages.x86_64-linux.$name.outPath"); then
+    report FAIL "$name (evaluation failed)"; return 1
+  fi
+  if ! nix-store --check-validity "$path" >/dev/null 2>&1 || [[ ! -d "$path/bin" ]]; then
+    report MISS "$name (bundle not cached; run nix run .#$name)"; return 1
+  fi
+  roots[$name]=$path
+}
+run_test() {
+  local label=$1; shift
+  if "$@"; then report PASS "$label"; else report FAIL "$label"; fi
+}
+version() { local label=$1; shift; local v; if v=$("$@" 2>&1); then printf '%-18s %s\n' "$label" "${v%%$'\n'*}"; else report FAIL "$label version: $v"; fi; }
+rust_test() (
+  set -e
+  cd "$tmp"
+  printf 'fn main() { assert_eq!(2+2,4); }\n' > main.rs
+  "$1/rustc" main.rs -o rust-smoke
+  ./rust-smoke
+  mkdir -p cargo-smoke/src
+  printf '[package]\nname="pilot-smoke"\nversion="0.1.0"\nedition="2024"\n' > cargo-smoke/Cargo.toml
+  printf '#[test] fn smoke() { assert_eq!(2+2,4); }\n' > cargo-smoke/src/lib.rs
+  PATH="$1:$PATH" RUSTC="$1/rustc" "$1/cargo" test --offline --manifest-path cargo-smoke/Cargo.toml
+)
+cpp_test() (
+  set -e
+  cd "$tmp"
+  printf 'int main(void) { return 0; }\n' > smoke.c
+  printf '#include <vector>\nint main() { std::vector<int> v{42}; return v[0]!=42; }\n' > smoke.cpp
+  "$1/gcc" smoke.c -o gcc-smoke; ./gcc-smoke
+  "$1/g++" smoke.cpp -o gxx-smoke; ./gxx-smoke
+  "$1/clang" smoke.c -o clang-smoke; ./clang-smoke
+  "$1/clang++" smoke.cpp -o clangxx-smoke; ./clangxx-smoke
+  "$1/clang" -S -emit-llvm smoke.c -o smoke.ll
+  "$1/llvm-as" smoke.ll -o smoke.bc
+  mkdir -p cmake-smoke
+  printf 'cmake_minimum_required(VERSION 3.20)\nproject(pilot C)\nadd_executable(pilot ../smoke.c)\n' > cmake-smoke/CMakeLists.txt
+  "$1/cmake" -S cmake-smoke -B cmake-build -G Ninja -DCMAKE_MAKE_PROGRAM="$1/ninja" -DCMAKE_C_COMPILER="$1/gcc"
+  "$1/cmake" --build cmake-build
+  ./cmake-build/pilot
+)
+lean_test() (
+  set -e
+  cd "$tmp"
+  printf 'example : (2 : Nat) + 2 = 4 := by decide\n' > Smoke.lean
+  "$1/lean" Smoke.lean
+  mkdir -p lake-smoke
+  cd lake-smoke
+  printf 'import Lake\nopen Lake DSL\npackage smoke\n@[default_target] lean_lib Smoke\n' > lakefile.lean
+  cp ../Smoke.lean .
+  PATH="$1:$PATH" "$1/lake" build
+)
+interop_test() (
+  set -e
+  cd "$tmp"
+  printf 'int answer(void) { return 42; }\n' > ffi.c
+  printf 'extern "C" int answer(void) { return 42; }\n' > ffi.cpp
+  printf 'unsafe extern "C" { fn answer() -> i32; }\nfn main() { assert_eq!(unsafe { answer() },42); }\n' > ffi.rs
+  for compiler in gcc clang g++ clang++; do
+    case "$compiler" in *++) source=ffi.cpp;; *) source=ffi.c;; esac
+    "$2/$compiler" -c "$source" -o ffi.o
+    "$1/rustc" --edition=2024 -C "linker=$2/gcc" -C link-arg=ffi.o ffi.rs -o ffi-smoke
+    ./ffi-smoke
+  done
+)
+printf 'NIX PILOT — %s\n' "$mode"
+for name in default rust cpp lean; do
+  if [[ "$selection" != all && "$selection" != "$name" && ! ( "$selection" == interop && ( "$name" == rust || "$name" == cpp ) ) ]]; then continue; fi
+  if ! resolve "$name"; then continue; fi
+  bin="${roots[$name]}/bin"
+  case "$name" in
+    default) version nom "$bin/nom" --version;;
+    rust) version rustc "$bin/rustc" --version; version cargo "$bin/cargo" --version; version rustfmt "$bin/rustfmt" --version; version clippy "$bin/cargo-clippy" --version; version rust-analyzer "$bin/rust-analyzer" --version;;
+    cpp) for t in gcc g++ clang clang++ llvm-config cmake ninja gdb lldb mold; do version "$t" "$bin/$t" --version; done;;
+    lean) version lean "$bin/lean" --version; version lake "$bin/lake" --version; version elan "$bin/elan" --version;;
+  esac
+  if [[ "$mode" == versions || "$selection" == interop ]]; then continue; fi
+  case "$name" in
+    default) run_test general "$bin/nom" --version;;
+    rust) (rust_test "$bin"); if [[ $? == 0 ]]; then report PASS "Rust compile + Cargo test"; else report FAIL "Rust compile + Cargo test"; fi;;
+    cpp) (cpp_test "$bin"); if [[ $? == 0 ]]; then report PASS "GCC + Clang + LLVM + CMake"; else report FAIL "GCC + Clang + LLVM + CMake"; fi;;
+    lean) (lean_test "$bin"); if [[ $? == 0 ]]; then report PASS "Lean theorem + Lake build"; else report FAIL "Lean theorem + Lake build"; fi;;
+  esac
+done
+if [[ "$mode" != versions && ( "$selection" == all || "$selection" == interop ) ]]; then
+  if [[ -n "${roots[rust]:-}" && -n "${roots[cpp]:-}" ]]; then
+    (interop_test "${roots[rust]}/bin" "${roots[cpp]}/bin"); if [[ $? == 0 ]]; then report PASS "Rust / C / C++ interoperability"; else report FAIL "Rust / C / C++ interoperability"; fi
+  else report MISS "Interoperability (Rust or C/C++ missing)"; fi
+fi
+printf 'PARK  Mathlib (explicit opt-in only)\n'
+printf '\n%d passed · %d failed · %d missing · 1 parked\n' "$pass" "$fail" "$miss"
+((fail == 0))

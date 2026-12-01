@@ -218,9 +218,9 @@
         rust.rustc llvm.clang-unwrapped llvm.lld
         (writeShellScriptBin "nix-pilot-wasi-clang" ''
           exec ${llvm.clang-unwrapped}/bin/clang --target=wasm32-wasip1 \
-            --sysroot=${wasiLibc} -isystem ${lib.getDev wasiLibc}/include \
-            -L${lib.getLib wasiLibc}/lib \
-            -B${lib.getLib wasiLibc}/lib -fuse-ld=${llvm.lld}/bin/wasm-ld "$@"
+            --sysroot=${wasiLibc} -isystem ${lib.getDev wasiLibc}${wasiLibc.incdir} \
+            -L${lib.getLib wasiLibc}${wasiLibc.libdir} \
+            -B${lib.getLib wasiLibc}${wasiLibc.libdir} -fuse-ld=${llvm.lld}/bin/wasm-ld "$@"
         '')
       ];
 

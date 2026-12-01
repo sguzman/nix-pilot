@@ -3,7 +3,7 @@ set -uo pipefail
 mode=${1:-cached}
 selection=${2:-all}
 case "$mode" in cached|all|versions) ;; *) echo "Unknown mode: $mode" >&2; exit 2;; esac
-case "$selection" in all|default|rust|cpp|lean|python|interop) ;; *) echo "Unknown ecosystem: $selection" >&2; exit 2;; esac
+case "$selection" in all|default|rust|cpp|lean|python|lisp|interop) ;; *) echo "Unknown ecosystem: $selection" >&2; exit 2;; esac
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 declare -A roots
@@ -107,6 +107,47 @@ python_ffi_test() (
     "$1/python3" -c 'import ctypes; lib=ctypes.CDLL("./python-ffi.so"); lib.answer.restype=ctypes.c_int; assert lib.answer()==42'
   done
 )
+lisp_test() (
+  set -e
+  mkdir -p "$tmp/lisp-smoke"
+  cd "$tmp/lisp-smoke"
+  cat > pilot-smoke.asd <<'LISP'
+(asdf:defsystem "pilot-smoke"
+  :depends-on ("alexandria" "fiveam" "cffi")
+  :components ((:file "pilot-smoke")))
+LISP
+  cat > pilot-smoke.lisp <<'LISP'
+(defpackage :pilot-smoke (:use :cl :fiveam))
+(in-package :pilot-smoke)
+(defun answer (x)
+  (declare (type fixnum x) (optimize (speed 3) (safety 1)))
+  (the fixnum (+ x 2)))
+(def-suite pilot)
+(in-suite pilot)
+(test arithmetic
+  (is (= 42 (answer 40)))
+  (is (equal '(1 2 3) (alexandria:iota 3 :start 1))))
+LISP
+  "$1/sbcl" --noinform --non-interactive --no-userinit \
+    --eval '(require :asdf)' \
+    --eval '(asdf:load-asd (truename "pilot-smoke.asd"))' \
+    --eval '(asdf:load-system :pilot-smoke)' \
+    --eval '(unless (fiveam:run! :pilot-smoke::pilot) (error "FiveAM failed"))' \
+    --eval '(asdf:load-system :slynk)'
+)
+lisp_ffi_test() (
+  set -e
+  cd "$tmp"
+  printf 'int answer(void) { return 42; }\n' > lisp-ffi.c
+  for compiler in gcc clang; do
+    "$2/$compiler" -shared -fPIC lisp-ffi.c -o lisp-ffi.so
+    "$1/sbcl" --noinform --non-interactive --no-userinit \
+      --eval '(require :asdf)' \
+      --eval '(asdf:load-system :cffi)' \
+      --eval '(cffi:load-foreign-library (truename "lisp-ffi.so"))' \
+      --eval '(assert (= 42 (cffi:foreign-funcall "answer" :int)))'
+  done
+)
 interop_test() (
   set -e
   cd "$tmp"
@@ -121,14 +162,15 @@ interop_test() (
   done
 )
 printf 'NIX PILOT — %s\n' "$mode"
-for name in default rust cpp lean python; do
-  if [[ "$selection" != all && "$selection" != "$name" && ! ( "$selection" == interop && ( "$name" == rust || "$name" == cpp || "$name" == python ) ) ]]; then continue; fi
+for name in default rust cpp lean python lisp; do
+  if [[ "$selection" != all && "$selection" != "$name" && ! ( "$selection" == interop && ( "$name" == rust || "$name" == cpp || "$name" == python || "$name" == lisp ) ) ]]; then continue; fi
   if ! resolve "$name"; then continue; fi
   bin="${roots[$name]}/bin"
   case "$name" in
     default) version nom "$bin/nom" --version;;
     rust) version rustc "$bin/rustc" --version; version cargo "$bin/cargo" --version; version rustfmt "$bin/rustfmt" --version; version clippy "$bin/cargo-clippy" --version; version rust-analyzer "$bin/rust-analyzer" --version;;
     cpp) for t in gcc g++ clang clang++ llvm-as cmake ninja gdb lldb mold; do version "$t" "$bin/$t" --version; done;;
+    lisp) version sbcl "$bin/sbcl" --version; version qlot "$bin/qlot" --version; version asdf "$bin/sbcl" --noinform --non-interactive --no-userinit --eval '(require :asdf)' --eval '(format t "~a~%" (asdf:asdf-version))';;
     python) version python "$bin/python3" --version; version pip "$bin/python3" -m pip --version; version uv "$bin/uv" --version; version ruff "$bin/ruff" --version;;
     lean) version lean "$bin/lean" --version; version lake "$bin/lake" --version; version elan "$bin/elan" --version;;
   esac
@@ -137,6 +179,7 @@ for name in default rust cpp lean python; do
     default) run_test general "$bin/nom" --version;;
     rust) (rust_test "$bin"); if [[ $? == 0 ]]; then report PASS "Rust compile + Cargo test"; else report FAIL "Rust compile + Cargo test"; fi;;
     cpp) (cpp_test "$bin"); if [[ $? == 0 ]]; then report PASS "GCC + Clang + LLVM + CMake"; else report FAIL "GCC + Clang + LLVM + CMake"; fi;;
+    lisp) (lisp_test "$bin"); if [[ $? == 0 ]]; then report PASS "SBCL + ASDF + FiveAM + Slynk"; else report FAIL "SBCL + ASDF + FiveAM + Slynk"; fi;;
     python) (python_test "$bin"); if [[ $? == 0 ]]; then report PASS "Python scientific stack + pytest + Ruff"; else report FAIL "Python scientific stack + pytest + Ruff"; fi;;
     lean) (lean_test "$bin"); if [[ $? == 0 ]]; then report PASS "Lean theorem + Lake build"; else report FAIL "Lean theorem + Lake build"; fi;;
   esac
@@ -148,6 +191,9 @@ if [[ "$mode" != versions && ( "$selection" == all || "$selection" == interop ) 
   if [[ -n "${roots[python]:-}" && -n "${roots[cpp]:-}" ]]; then
     (python_ffi_test "${roots[python]}/bin" "${roots[cpp]}/bin"); if [[ $? == 0 ]]; then report PASS "Python / C interoperability"; else report FAIL "Python / C interoperability"; fi
   else report MISS "Interoperability (Python or C/C++ missing)"; fi
+  if [[ -n "${roots[lisp]:-}" && -n "${roots[cpp]:-}" ]]; then
+    (lisp_ffi_test "${roots[lisp]}/bin" "${roots[cpp]}/bin"); if [[ $? == 0 ]]; then report PASS "Common Lisp / C interoperability"; else report FAIL "Common Lisp / C interoperability"; fi
+  else report MISS "Interoperability (Common Lisp or C/C++ missing)"; fi
 fi
 printf 'PARK  Mathlib (explicit opt-in only)\n'
 printf '\n%d passed · %d failed · %d missing · 1 parked\n' "$pass" "$fail" "$miss"

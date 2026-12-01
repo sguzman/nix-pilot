@@ -152,12 +152,19 @@
       ]);
       pythonTools = [ python pkgs.uv pkgs.ruff ];
 
+      # Use one SBCL ABI for all Nix-managed Lisp systems.
+      lisp = pkgs.sbcl.withPackages (ps: with ps; [
+        alexandria cffi fiveam slynk
+      ]);
+      lispTools = [ lisp pkgs.sbclPackages.qlot-cli ];
+
       bundles = {
         default = generalTools;
         rust = rustTools;
         cpp = cppTools;
         lean = leanTools;
         python = pythonTools;
+        lisp = lispTools;
       };
 
       mkBundle = name: paths: pkgs.buildEnv {
@@ -203,6 +210,7 @@
         check-cpp = mkCheck "cached" "cpp";
         check-lean = mkCheck "cached" "lean";
         check-python = mkCheck "cached" "python";
+        check-lisp = mkCheck "cached" "lisp";
         mathlib = {
           type = "app";
           program = "${mathlibApp}/bin/nix-pilot-mathlib";

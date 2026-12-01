@@ -1,11 +1,9 @@
 {
   description = "nix-pilot: Local package cache and toolset";
 
-  inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/release-26.11";
-  };
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/release-26.11";
 
-  outputs = { self, nixpkgs }:
+  outputs = { nixpkgs, ... }:
     let
       system = "x86_64-linux";
       pkgs = import nixpkgs {
@@ -13,34 +11,46 @@
         config.allowUnfree = true;
       };
 
-      # Add your desired packages to these categorized lists
+      # Add packages here as needed.
       coreTools = with pkgs; [
-        # git
-        # ripgrep
+        nix-output-monitor
       ];
 
       securityTools = with pkgs; [
-        # burpsuite
-        # nmap
       ];
 
       extraPackages = with pkgs; [
-        # Add anything else here
       ];
 
       allPackages = coreTools ++ securityTools ++ extraPackages;
+
+      # Bootstrap nom using Nix, then build the bundle from the local checkout.
+      buildWithNom = pkgs.writeShellApplication {
+        name = "nix-pilot-build";
+        runtimeInputs = [ pkgs.nix-output-monitor ];
+        text = ''
+          exec nom build .#default "$@"
+        '';
+      };
+      buildApp = {
+        type = "app";
+        program = "${buildWithNom}/bin/nix-pilot-build";
+      };
     in
     {
-      packages.${system} = {
-        # Building or installing `.#default` caches every package in allPackages
-        default = pkgs.buildEnv {
-          name = "nix-pilot-bundle";
-          paths = allPackages;
-          pathsToLink = [ "/bin" "/share" ];
-        };
+      # nix build / nix profile install
+      packages.${system}.default = pkgs.buildEnv {
+        name = "nix-pilot-bundle";
+        paths = allPackages;
+        pathsToLink = [ "/bin" "/share" ];
       };
 
-      # Optional devShell if you want to drop into an ephemeral environment with everything
+      # nix run / nix run .#build (from the checkout)
+      apps.${system} = {
+        default = buildApp;
+        build = buildApp;
+      };
+
       devShells.${system}.default = pkgs.mkShell {
         packages = allPackages;
       };

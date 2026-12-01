@@ -1,0 +1,25 @@
+{
+  "nodes": {
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 315532800,
+        "narHash": "sha256-X5tKguttU9qbILXpjtv+DNvmGy9mBEdeSDeMj+dCvcA=",
+        "type": "tarball",
+        "url": "file:///tmp/nixexprs.tar.zst"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "release-26.11",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "nixpkgs": "nixpkgs"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}

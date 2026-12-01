@@ -158,6 +158,17 @@
       ]);
       lispTools = [ lisp pkgs.sbclPackages.qlot-cli ];
 
+      # Lua 5.4 tools share one ABI. Expose LuaJIT separately to avoid
+      # its competing lua executable and incompatible Lua 5.1 module paths.
+      lua = pkgs.lua5_4.withPackages (ps: with ps; [
+        luarocks busted luafilesystem
+      ]);
+      luaJitTool = pkgs.runCommand "nix-pilot-luajit" { } ''
+        mkdir -p "$out/bin"
+        ln -s ${pkgs.luajit}/bin/luajit "$out/bin/luajit"
+      '';
+      luaTools = [ lua luaJitTool pkgs.stylua ];
+
       bundles = {
         default = generalTools;
         rust = rustTools;
@@ -165,6 +176,7 @@
         lean = leanTools;
         python = pythonTools;
         lisp = lispTools;
+        lua = luaTools;
       };
 
       mkBundle = name: paths: pkgs.buildEnv {
@@ -211,6 +223,7 @@
         check-lean = mkCheck "cached" "lean";
         check-python = mkCheck "cached" "python";
         check-lisp = mkCheck "cached" "lisp";
+        check-lua = mkCheck "cached" "lua";
         mathlib = {
           type = "app";
           program = "${mathlibApp}/bin/nix-pilot-mathlib";

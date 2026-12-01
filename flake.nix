@@ -215,9 +215,9 @@
       wasiLibc = pkgs.pkgsCross.wasi32.libc;
       wasmTools = with pkgs; [
         wasmtime binaryen wabt wasm-tools wasm-pack
-        rust.rustc llvm.clang llvm.lld
+        rust.rustc llvm.clang-unwrapped llvm.lld
         (writeShellScriptBin "nix-pilot-wasi-clang" ''
-          exec ${llvm.clang}/bin/clang --target=wasm32-wasi \
+          exec ${llvm.clang-unwrapped}/bin/clang --target=wasm32-wasip1 \
             --sysroot=${wasiLibc} -isystem ${lib.getDev wasiLibc}/include \
             -L${lib.getLib wasiLibc}/lib \
             -B${lib.getLib wasiLibc}/lib -fuse-ld=${llvm.lld}/bin/wasm-ld "$@"

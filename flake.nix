@@ -213,12 +213,22 @@
       # Reuse native Rust and LLVM 23 for freestanding WebAssembly.
       # WASI libc is target-specific; no separate SDK/compiler is needed.
       wasiLibc = pkgs.pkgsCross.wasi32.libc;
+      wasiBuiltins = pkgs.pkgsCross.wasi32.llvmPackages_23.compiler-rt;
+      # Clang's native resource directory lacks the WASI builtins archive.
+      wasiResource = pkgs.runCommand "nix-pilot-wasi-resource" { } ''
+        mkdir -p "$out/lib/wasm32-unknown-wasip1" "$out/lib/wasi"
+        ln -s "${llvm.clang-unwrapped.lib}/lib/clang/23/include" "$out/include"
+        archive="${wasiBuiltins}/lib/wasi/libclang_rt.builtins-wasm32.a"
+        test -f "$archive"
+        ln -s "$archive" "$out/lib/wasm32-unknown-wasip1/libclang_rt.builtins.a"
+        ln -s "$archive" "$out/lib/wasi/libclang_rt.builtins-wasm32.a"
+      '';
       wasmTools = with pkgs; [
         wasmtime binaryen wabt wasm-tools wasm-pack
         rust.rustc llvm.clang-unwrapped llvm.lld
         (writeShellScriptBin "nix-pilot-wasi-clang" ''
           exec ${llvm.clang-unwrapped}/bin/clang --target=wasm32-wasip1 \
-            --sysroot=${wasiLibc} -isystem ${lib.getDev wasiLibc}${wasiLibc.incdir} \
+            -resource-dir=${wasiResource} --sysroot=${wasiLibc} -isystem ${lib.getDev wasiLibc}${wasiLibc.incdir} \
             -L${lib.getLib wasiLibc}${wasiLibc.libdir} \
             -B${lib.getLib wasiLibc}${wasiLibc.libdir} -fuse-ld=${llvm.lld}/bin/wasm-ld "$@"
         '')

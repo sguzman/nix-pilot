@@ -39,9 +39,38 @@
         pkg-config
       ]);
 
+      # GCC is the default C/C++ compiler; Clang is available explicitly.
+      # LLVM 23 matches the major version used to build Rust 1.99.1.
+      llvm = pkgs.llvmPackages_23;
+      cppTools = with pkgs; [
+        gcc
+        binutils
+        (lib.setPrio 15 llvm.clang)
+        (lib.setPrio 20 llvm.clang-tools)
+        (lib.setPrio 25 llvm.llvm)
+        llvm.lld
+        llvm.lldb
+        mold
+        gdb
+        valgrind
+        cmake
+        ninja
+        meson
+        gnumake
+        autoconf
+        automake
+        libtool
+        pkg-config
+        ccache
+        sccache
+        cppcheck
+        bear
+      ];
+
       bundles = {
         default = generalTools;
         rust = rustTools;
+        cpp = cppTools;
       };
 
       mkBundle = name: paths: pkgs.buildEnv {

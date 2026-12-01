@@ -67,10 +67,29 @@
         bear
       ];
 
+      # Native Lean and Lake, pinned by Nix rather than Elan downloads.
+      # Expose Elan itself for older projects without its competing shims.
+      elanManager = pkgs.runCommand "nix-pilot-elan-manager" { } ''
+        mkdir -p "$out/bin"
+        ln -s ${pkgs.elan}/bin/elan "$out/bin/elan"
+      '';
+      leanTools = assert pkgs.lean4.version == "4.35.0"; (with pkgs; [
+        lean4
+        (lib.setPrio 20 leangz)
+        (cadical.override { version = "2.1.3"; })
+        elanManager
+        git
+        curl
+        zstd
+        unzip
+        jq
+      ]);
+
       bundles = {
         default = generalTools;
         rust = rustTools;
         cpp = cppTools;
+        lean = leanTools;
       };
 
       mkBundle = name: paths: pkgs.buildEnv {

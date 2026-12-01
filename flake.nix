@@ -178,6 +178,23 @@
       ]);
       latexTools = [ tex pkgs.poppler-utils ];
 
+      # Cache graphics development libraries and software-rendering drivers.
+      # Do not change the host GPU driver or require a display in smoke tests.
+      graphicsLibs = with pkgs; [
+        raylib glfw sdl3 vulkan-headers vulkan-loader libglvnd
+      ];
+      graphicsTools = with pkgs; graphicsLibs ++ [
+        mesa vulkan-tools glslang shaderc spirv-tools pkg-config
+        (writeShellScriptBin "nix-pilot-graphics-env" ''
+          export PKG_CONFIG_PATH="${lib.makeSearchPathOutput "dev" "lib/pkgconfig" graphicsLibs}:${lib.makeSearchPath "lib/pkgconfig" graphicsLibs}:''${PKG_CONFIG_PATH:-}"
+          export VK_DRIVER_FILES="${mesa}/share/vulkan/icd.d/lvp_icd.x86_64.json"
+          export __EGL_VENDOR_LIBRARY_FILENAMES="${mesa}/share/glvnd/egl_vendor.d/50_mesa.json"
+          export LIBGL_DRIVERS_PATH="${mesa}/lib/dri"
+          export LIBGL_ALWAYS_SOFTWARE=1
+          exec "$@"
+        '')
+      ];
+
       bundles = {
         default = generalTools;
         rust = rustTools;
@@ -187,6 +204,7 @@
         lisp = lispTools;
         lua = luaTools;
         latex = latexTools;
+        graphics = graphicsTools;
       };
 
       mkBundle = name: paths: pkgs.buildEnv {
@@ -235,6 +253,7 @@
         check-lisp = mkCheck "cached" "lisp";
         check-lua = mkCheck "cached" "lua";
         check-latex = mkCheck "cached" "latex";
+        check-graphics = mkCheck "cached" "graphics";
         mathlib = {
           type = "app";
           program = "${mathlibApp}/bin/nix-pilot-mathlib";

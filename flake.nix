@@ -145,11 +145,19 @@
         '';
       };
 
+      # One interpreter and one coherent scientific package set.
+      python = pkgs.python314.withPackages (ps: with ps; [
+        pip setuptools wheel packaging pytest
+        numpy scipy pandas sympy matplotlib scikit-learn requests ipython
+      ]);
+      pythonTools = [ python pkgs.uv pkgs.ruff ];
+
       bundles = {
         default = generalTools;
         rust = rustTools;
         cpp = cppTools;
         lean = leanTools;
+        python = pythonTools;
       };
 
       mkBundle = name: paths: pkgs.buildEnv {
@@ -194,6 +202,7 @@
         check-rust = mkCheck "cached" "rust";
         check-cpp = mkCheck "cached" "cpp";
         check-lean = mkCheck "cached" "lean";
+        check-python = mkCheck "cached" "python";
         mathlib = {
           type = "app";
           program = "${mathlibApp}/bin/nix-pilot-mathlib";

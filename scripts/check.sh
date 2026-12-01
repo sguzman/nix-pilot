@@ -3,7 +3,7 @@ set -uo pipefail
 mode=${1:-cached}
 selection=${2:-all}
 case "$mode" in cached|all|versions) ;; *) echo "Unknown mode: $mode" >&2; exit 2;; esac
-case "$selection" in all|default|rust|cpp|lean|interop) ;; *) echo "Unknown ecosystem: $selection" >&2; exit 2;; esac
+case "$selection" in all|default|rust|cpp|lean|python|interop) ;; *) echo "Unknown ecosystem: $selection" >&2; exit 2;; esac
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 declare -A roots
@@ -71,6 +71,42 @@ lean_test() (
   cp ../Smoke.lean .
   PATH="$1:$PATH" "$1/lake" build
 )
+python_test() (
+  set -e
+  cd "$tmp"
+  export MPLBACKEND=Agg MPLCONFIGDIR="$tmp/matplotlib"
+  cat > test_python_smoke.py <<'PY'
+import numpy as np
+import scipy.linalg
+import pandas as pd
+import sympy as sp
+import matplotlib.pyplot as plt
+import sklearn
+import requests
+import IPython
+
+def test_stack():
+    assert np.dot([1, 2], [3, 4]) == 11
+    assert np.allclose(scipy.linalg.solve([[2., 0.], [0., 4.]], [4., 8.]), [2., 2.])
+    assert pd.Series([1, 2, 3]).sum() == 6
+    assert sp.factor(sp.Symbol("x")**2 - 1) == (sp.Symbol("x") - 1)*(sp.Symbol("x") + 1)
+    plt.plot([1, 2], [3, 4])
+    plt.savefig("smoke.png")
+    assert sklearn.__version__ and requests.__version__ and IPython.__version__
+PY
+  "$1/python3" -m pytest -q test_python_smoke.py
+  "$1/ruff" check --isolated --select E9 test_python_smoke.py
+  "$1/uv" --version
+)
+python_ffi_test() (
+  set -e
+  cd "$tmp"
+  printf 'int answer(void) { return 42; }\n' > python-ffi.c
+  for compiler in gcc clang; do
+    "$2/$compiler" -shared -fPIC python-ffi.c -o python-ffi.so
+    "$1/python3" -c 'import ctypes; lib=ctypes.CDLL("./python-ffi.so"); lib.answer.restype=ctypes.c_int; assert lib.answer()==42'
+  done
+)
 interop_test() (
   set -e
   cd "$tmp"
@@ -85,14 +121,15 @@ interop_test() (
   done
 )
 printf 'NIX PILOT — %s\n' "$mode"
-for name in default rust cpp lean; do
-  if [[ "$selection" != all && "$selection" != "$name" && ! ( "$selection" == interop && ( "$name" == rust || "$name" == cpp ) ) ]]; then continue; fi
+for name in default rust cpp lean python; do
+  if [[ "$selection" != all && "$selection" != "$name" && ! ( "$selection" == interop && ( "$name" == rust || "$name" == cpp || "$name" == python ) ) ]]; then continue; fi
   if ! resolve "$name"; then continue; fi
   bin="${roots[$name]}/bin"
   case "$name" in
     default) version nom "$bin/nom" --version;;
     rust) version rustc "$bin/rustc" --version; version cargo "$bin/cargo" --version; version rustfmt "$bin/rustfmt" --version; version clippy "$bin/cargo-clippy" --version; version rust-analyzer "$bin/rust-analyzer" --version;;
     cpp) for t in gcc g++ clang clang++ llvm-as cmake ninja gdb lldb mold; do version "$t" "$bin/$t" --version; done;;
+    python) version python "$bin/python3" --version; version pip "$bin/python3" -m pip --version; version uv "$bin/uv" --version; version ruff "$bin/ruff" --version;;
     lean) version lean "$bin/lean" --version; version lake "$bin/lake" --version; version elan "$bin/elan" --version;;
   esac
   if [[ "$mode" == versions || "$selection" == interop ]]; then continue; fi
@@ -100,6 +137,7 @@ for name in default rust cpp lean; do
     default) run_test general "$bin/nom" --version;;
     rust) (rust_test "$bin"); if [[ $? == 0 ]]; then report PASS "Rust compile + Cargo test"; else report FAIL "Rust compile + Cargo test"; fi;;
     cpp) (cpp_test "$bin"); if [[ $? == 0 ]]; then report PASS "GCC + Clang + LLVM + CMake"; else report FAIL "GCC + Clang + LLVM + CMake"; fi;;
+    python) (python_test "$bin"); if [[ $? == 0 ]]; then report PASS "Python scientific stack + pytest + Ruff"; else report FAIL "Python scientific stack + pytest + Ruff"; fi;;
     lean) (lean_test "$bin"); if [[ $? == 0 ]]; then report PASS "Lean theorem + Lake build"; else report FAIL "Lean theorem + Lake build"; fi;;
   esac
 done
@@ -107,6 +145,9 @@ if [[ "$mode" != versions && ( "$selection" == all || "$selection" == interop ) 
   if [[ -n "${roots[rust]:-}" && -n "${roots[cpp]:-}" ]]; then
     (interop_test "${roots[rust]}/bin" "${roots[cpp]}/bin"); if [[ $? == 0 ]]; then report PASS "Rust / C / C++ interoperability"; else report FAIL "Rust / C / C++ interoperability"; fi
   else report MISS "Interoperability (Rust or C/C++ missing)"; fi
+  if [[ -n "${roots[python]:-}" && -n "${roots[cpp]:-}" ]]; then
+    (python_ffi_test "${roots[python]}/bin" "${roots[cpp]}/bin"); if [[ $? == 0 ]]; then report PASS "Python / C interoperability"; else report FAIL "Python / C interoperability"; fi
+  else report MISS "Interoperability (Python or C/C++ missing)"; fi
 fi
 printf 'PARK  Mathlib (explicit opt-in only)\n'
 printf '\n%d passed · %d failed · %d missing · 1 parked\n' "$pass" "$fail" "$miss"

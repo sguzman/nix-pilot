@@ -92,7 +92,7 @@ for name in default rust cpp lean; do
   case "$name" in
     default) version nom "$bin/nom" --version;;
     rust) version rustc "$bin/rustc" --version; version cargo "$bin/cargo" --version; version rustfmt "$bin/rustfmt" --version; version clippy "$bin/cargo-clippy" --version; version rust-analyzer "$bin/rust-analyzer" --version;;
-    cpp) for t in gcc g++ clang clang++ llvm-config cmake ninja gdb lldb mold; do version "$t" "$bin/$t" --version; done;;
+    cpp) for t in gcc g++ clang clang++ llvm-as cmake ninja gdb lldb mold; do version "$t" "$bin/$t" --version; done;;
     lean) version lean "$bin/lean" --version; version lake "$bin/lake" --version; version elan "$bin/elan" --version;;
   esac
   if [[ "$mode" == versions || "$selection" == interop ]]; then continue; fi

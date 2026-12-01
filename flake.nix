@@ -85,6 +85,66 @@
         jq
       ]);
 
+      # Mathlib's upstream cache needs the matching upstream Lean toolchain.
+      # Fetch outside the Nix sandbox, validate, then import a local snapshot.
+      mathlibApp = pkgs.writeShellApplication {
+        name = "nix-pilot-mathlib";
+        runtimeInputs = with pkgs; [ elan git curl coreutils util-linux zstd ];
+        text = ''
+          revision=56a005855ea17e0b0958f73ec801ae140b0a1679
+          toolchain=leanprover/lean4:v4.35.0
+          root="$(pwd -P)/result-mathlib"
+          state="''${XDG_CACHE_HOME:-$HOME/.cache}/nix-pilot/mathlib-v4.35.0"
+          workspace="$state/mathlib-4.35.0"
+          export ELAN_HOME="$state/elan"
+          export MATHLIB_CACHE_DIR="$state/archives"
+          unset MATHLIB_CACHE_GET_URL MATHLIB_CACHE_DEBUG_USE_LEGACY
+          mkdir -p "$workspace" "$MATHLIB_CACHE_DIR"
+          exec 9>"$state/lock"
+          flock 9
+
+          if [[ -L "$root" && -f "$root/.nix-pilot-mathlib-revision" ]] &&
+             [[ "$(cat "$root/.nix-pilot-mathlib-revision")" == "$revision" ]] &&
+             nix-store --check-validity "$(readlink -f "$root")"; then
+            echo "Mathlib already cached: $(readlink -f "$root")"
+            exit 0
+          fi
+          if [[ -e "$root" || -L "$root" ]]; then
+            echo "Unexpected existing result-mathlib; inspect it before removing it." >&2
+            exit 1
+          fi
+
+          if [[ ! -d "$workspace/.git" ]]; then
+            git -C "$workspace" init
+          fi
+          if ! git -C "$workspace" rev-parse --verify HEAD >/dev/null 2>&1; then
+            git -C "$workspace" fetch --depth=1 https://github.com/leanprover-community/mathlib4.git "$revision"
+            git -C "$workspace" checkout --detach "$revision"
+          fi
+          [[ "$(git -C "$workspace" rev-parse HEAD)" == "$revision" ]]
+          git -C "$workspace" diff --exit-code HEAD
+          cd "$workspace"
+          [[ "$(cat lean-toolchain)" == "$toolchain" ]]
+          elan toolchain install "$toolchain"
+          elan run "$toolchain" lake exe cache get --repo=leanprover-community/mathlib4 --cache-from=master
+          git diff --exit-code HEAD
+
+          probe="$(mktemp "$workspace/NixPilotSmokeXXXXXX.lean")"
+          trap 'rm -f "$probe"' EXIT
+          printf 'import Mathlib\nexample : (1 : Nat) + 1 = 2 := by norm_num\n' > "$probe"
+          elan run "$toolchain" lake env lean "$probe"
+          rm -f "$probe"
+          trap - EXIT
+
+          printf '%s\n' "$revision" > .nix-pilot-mathlib-revision
+          store_path="$(nix-store --add "$workspace")"
+          nix-store --add-root "$root" --realise "$store_path"
+          [[ "$(readlink -f "$root")" == "$store_path" ]]
+          echo "Mathlib snapshot and retained download cache sizes:"
+          du -sh "$store_path" "$MATHLIB_CACHE_DIR" "$ELAN_HOME" "$workspace"
+        '';
+      };
+
       bundles = {
         default = generalTools;
         rust = rustTools;
@@ -116,6 +176,10 @@
       packages.${system} = pkgs.lib.mapAttrs mkBundle bundles;
       apps.${system} = (pkgs.lib.mapAttrs (name: _: mkApp name) bundles) // {
         build = mkApp "default";
+        mathlib = {
+          type = "app";
+          program = "${mathlibApp}/bin/nix-pilot-mathlib";
+        };
       };
       devShells.${system} = pkgs.lib.mapAttrs (_: packages: pkgs.mkShell {
         inherit packages;

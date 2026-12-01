@@ -35,7 +35,7 @@ version() { local label=$1; shift; local v; if v=$("$@" 2>&1); then printf '%-18
 qlot_version() {
   local v rc=0
   v=$("$1" --version 2>&1) || rc=$?
-  if [[ "$rc" -le 1 && "$v" =~ ^Qlot\ [0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  if [[ ( "$rc" -eq 0 || "$rc" -eq 255 ) && "$v" =~ ^Qlot\ [0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     printf '%-18s %s\n' qlot "$v"
   else
     report FAIL "qlot version (exit $rc): $v"

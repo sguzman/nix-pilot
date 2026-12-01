@@ -169,6 +169,15 @@
       '';
       luaTools = [ lua luaJitTool pkgs.stylua ];
 
+      # Target scientific papers, not the complete TeX Live distribution.
+      tex = pkgs.texlive.withPackages (ps: with ps; [
+        scheme-small collection-luatex collection-xetex
+        latexmk latexindent chktex biblatex biber csquotes
+        amsmath amscls amsfonts mathtools hyperref cleveref
+        booktabs geometry pgf pgfplots microtype listings fontspec unicode-math
+      ]);
+      latexTools = [ tex pkgs.poppler-utils ];
+
       bundles = {
         default = generalTools;
         rust = rustTools;
@@ -177,6 +186,7 @@
         python = pythonTools;
         lisp = lispTools;
         lua = luaTools;
+        latex = latexTools;
       };
 
       mkBundle = name: paths: pkgs.buildEnv {
@@ -224,6 +234,7 @@
         check-python = mkCheck "cached" "python";
         check-lisp = mkCheck "cached" "lisp";
         check-lua = mkCheck "cached" "lua";
+        check-latex = mkCheck "cached" "latex";
         mathlib = {
           type = "app";
           program = "${mathlibApp}/bin/nix-pilot-mathlib";

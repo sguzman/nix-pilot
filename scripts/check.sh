@@ -3,7 +3,7 @@ set -uo pipefail
 mode=${1:-cached}
 selection=${2:-all}
 case "$mode" in cached|all|versions) ;; *) echo "Unknown mode: $mode" >&2; exit 2;; esac
-case "$selection" in all|default|rust|cpp|lean|python|lisp|lua|interop) ;; *) echo "Unknown ecosystem: $selection" >&2; exit 2;; esac
+case "$selection" in all|default|rust|cpp|lean|python|lisp|lua|latex|interop) ;; *) echo "Unknown ecosystem: $selection" >&2; exit 2;; esac
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 declare -A roots
@@ -193,6 +193,82 @@ lua_ffi_test() (
     "$1/luajit" -e 'local ffi = require("ffi"); ffi.cdef("int answer(void);"); local lib = ffi.load("./lua-ffi.so"); assert(lib.answer() == 42)'
   done
 )
+latex_test() (
+  set -e
+  mkdir -p "$tmp/latex-smoke"
+  cd "$tmp/latex-smoke"
+  export PATH="$1:$PATH"
+  export TEXMFVAR="$tmp/texmf-var" TEXMFCONFIG="$tmp/texmf-config"
+  cat > paper.tex <<'TEX'
+\documentclass{article}
+\usepackage{amsmath,amsthm,amssymb,mathtools,booktabs,geometry,microtype}
+\usepackage{tikz,pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[backend=biber]{biblatex}
+\addbibresource{refs.bib}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\newtheorem{theorem}{Theorem}
+\begin{document}
+\section{Nix Pilot Publication}
+\begin{theorem}
+  $1+1=2$.
+\end{theorem}
+\begin{tikzpicture}
+  \begin{axis}
+    \addplot coordinates {(0,0) (1,1)};
+  \end{axis}
+\end{tikzpicture}
+\par Reference: \cite{pilot}.
+\printbibliography
+\end{document}
+TEX
+  cat > refs.bib <<'BIB'
+@book{pilot,
+  author = {Example, Alice},
+  title = {Pilot Reference},
+  year = {2026},
+  publisher = {Example Press}
+}
+BIB
+  "$1/latexindent" -o formatted.tex paper.tex
+  test -s formatted.tex
+  "$1/chktex" --version
+  "$1/latexmk" -pdf -interaction=nonstopmode -halt-on-error formatted.tex
+  test -s formatted.bbl
+  test -s formatted.pdf
+  "$1/pdfinfo" formatted.pdf
+  "$1/pdftotext" formatted.pdf publication.txt
+  grep -F 'Pilot Reference' publication.txt
+  if grep -E 'Citation.*undefined|There were undefined references' formatted.log; then
+    return 1
+  fi
+  cat > classic.tex <<'TEX'
+\documentclass{article}
+\begin{document}
+Classic bibliography \cite{pilot}.
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}
+TEX
+  "$1/latexmk" -pdf -interaction=nonstopmode -halt-on-error classic.tex
+  test -s classic.bbl
+  "$1/pdftotext" classic.pdf classic.txt
+  grep -Fi 'pilot reference' classic.txt
+  cat > unicode.tex <<'TEX'
+\documentclass{article}
+\usepackage{fontspec,unicode-math}
+\setmainfont{Latin Modern Roman}
+\begin{document}
+Unicode mathematics: $\int_0^1 x\,dx = \frac12$.
+\end{document}
+TEX
+  for engine in lualatex xelatex; do
+    "$1/$engine" -interaction=nonstopmode -halt-on-error -jobname="$engine-smoke" unicode.tex
+    test -s "$engine-smoke.pdf"
+    "$1/pdfinfo" "$engine-smoke.pdf"
+  done
+)
 interop_test() (
   set -e
   cd "$tmp"
@@ -207,7 +283,7 @@ interop_test() (
   done
 )
 printf 'NIX PILOT — %s\n' "$mode"
-for name in default rust cpp lean python lisp lua; do
+for name in default rust cpp lean python lisp lua latex; do
   if [[ "$selection" != all && "$selection" != "$name" && ! ( "$selection" == interop && ( "$name" == rust || "$name" == cpp || "$name" == python || "$name" == lisp || "$name" == lua ) ) ]]; then continue; fi
   if ! resolve "$name"; then continue; fi
   bin="${roots[$name]}/bin"
@@ -215,6 +291,7 @@ for name in default rust cpp lean python lisp lua; do
     default) version nom "$bin/nom" --version;;
     rust) version rustc "$bin/rustc" --version; version cargo "$bin/cargo" --version; version rustfmt "$bin/rustfmt" --version; version clippy "$bin/cargo-clippy" --version; version rust-analyzer "$bin/rust-analyzer" --version;;
     cpp) for t in gcc g++ clang clang++ llvm-as cmake ninja gdb lldb mold; do version "$t" "$bin/$t" --version; done;;
+    latex) for t in pdflatex lualatex xelatex latexmk bibtex biber latexindent chktex; do version "$t" "$bin/$t" --version; done; version pdfinfo "$bin/pdfinfo" -v;;
     lua) version lua "$bin/lua" -v; version luajit "$bin/luajit" -v; version luarocks "$bin/luarocks" --version; version busted "$bin/busted" --version; version stylua "$bin/stylua" --version;;
     lisp) version sbcl "$bin/sbcl" --version; qlot_version "$bin/qlot"; version asdf "$bin/sbcl" --noinform --non-interactive --no-userinit --eval '(require :asdf)' --eval '(format t "~a~%" (asdf:asdf-version))';;
     python) version python "$bin/python3" --version; version pip "$bin/python3" -m pip --version; version uv "$bin/uv" --version; version ruff "$bin/ruff" --version;;
@@ -225,6 +302,7 @@ for name in default rust cpp lean python lisp lua; do
     default) run_test general "$bin/nom" --version;;
     rust) (rust_test "$bin"); if [[ $? == 0 ]]; then report PASS "Rust compile + Cargo test"; else report FAIL "Rust compile + Cargo test"; fi;;
     cpp) (cpp_test "$bin"); if [[ $? == 0 ]]; then report PASS "GCC + Clang + LLVM + CMake"; else report FAIL "GCC + Clang + LLVM + CMake"; fi;;
+    latex) (latex_test "$bin"); if [[ $? == 0 ]]; then report PASS "LaTeX engines + bibliography + formatting + PDF inspection"; else report FAIL "LaTeX engines + bibliography + formatting + PDF inspection"; fi;;
     lua) (lua_test "$bin"); if [[ $? == 0 ]]; then report PASS "Lua + LuaJIT + Busted + StyLua"; else report FAIL "Lua + LuaJIT + Busted + StyLua"; fi;;
     lisp) (lisp_test "$bin"); if [[ $? == 0 ]]; then report PASS "SBCL + ASDF + FiveAM + Slynk"; else report FAIL "SBCL + ASDF + FiveAM + Slynk"; fi;;
     python) (python_test "$bin"); if [[ $? == 0 ]]; then report PASS "Python scientific stack + pytest + Ruff"; else report FAIL "Python scientific stack + pytest + Ruff"; fi;;

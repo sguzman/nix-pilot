@@ -172,10 +172,28 @@
           type = "app";
           program = "${wrapper}/bin/nix-pilot-build-${name}";
         };
+      # No ecosystem packages in the runner closure: inspect the store first.
+      mkCheck = mode: selection:
+        let
+          runner = pkgs.writeShellScriptBin "nix-pilot-check" ''
+            export PATH="${pkgs.lib.makeBinPath [ pkgs.coreutils pkgs.nix-output-monitor ]}:$PATH"
+            exec ${pkgs.bash}/bin/bash ${./scripts/check.sh} ${mode} ${selection}
+          '';
+        in {
+          type = "app";
+          program = "${runner}/bin/nix-pilot-check";
+        };
     in {
       packages.${system} = pkgs.lib.mapAttrs mkBundle bundles;
       apps.${system} = (pkgs.lib.mapAttrs (name: _: mkApp name) bundles) // {
         build = mkApp "default";
+        check = mkCheck "cached" "all";
+        check-all = mkCheck "all" "all";
+        versions = mkCheck "versions" "all";
+        check-interop = mkCheck "cached" "interop";
+        check-rust = mkCheck "cached" "rust";
+        check-cpp = mkCheck "cached" "cpp";
+        check-lean = mkCheck "cached" "lean";
         mathlib = {
           type = "app";
           program = "${mathlibApp}/bin/nix-pilot-mathlib";

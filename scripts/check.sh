@@ -32,6 +32,15 @@ run_test() {
   if "$@"; then report PASS "$label"; else report FAIL "$label"; fi
 }
 version() { local label=$1; shift; local v; if v=$("$@" 2>&1); then printf '%-18s %s\n' "$label" "${v%%$'\n'*}"; else report FAIL "$label version: $v"; fi; }
+qlot_version() {
+  local v rc=0
+  v=$("$1" --version 2>&1) || rc=$?
+  if [[ "$rc" -le 1 && "$v" =~ ^Qlot\ [0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    printf '%-18s %s\n' qlot "$v"
+  else
+    report FAIL "qlot version (exit $rc): $v"
+  fi
+}
 rust_test() (
   set -e
   cd "$tmp"
@@ -132,7 +141,7 @@ LISP
     --eval '(require :asdf)' \
     --eval '(asdf:load-asd (truename "pilot-smoke.asd"))' \
     --eval '(asdf:load-system :pilot-smoke)' \
-    --eval '(unless (fiveam:run! :pilot-smoke::pilot) (error "FiveAM failed"))' \
+    --eval '(unless (fiveam:run! (quote pilot-smoke::pilot)) (error "FiveAM failed"))' \
     --eval '(asdf:load-system :slynk)'
 )
 lisp_ffi_test() (
@@ -170,7 +179,7 @@ for name in default rust cpp lean python lisp; do
     default) version nom "$bin/nom" --version;;
     rust) version rustc "$bin/rustc" --version; version cargo "$bin/cargo" --version; version rustfmt "$bin/rustfmt" --version; version clippy "$bin/cargo-clippy" --version; version rust-analyzer "$bin/rust-analyzer" --version;;
     cpp) for t in gcc g++ clang clang++ llvm-as cmake ninja gdb lldb mold; do version "$t" "$bin/$t" --version; done;;
-    lisp) version sbcl "$bin/sbcl" --version; version qlot "$bin/qlot" --version; version asdf "$bin/sbcl" --noinform --non-interactive --no-userinit --eval '(require :asdf)' --eval '(format t "~a~%" (asdf:asdf-version))';;
+    lisp) version sbcl "$bin/sbcl" --version; qlot_version "$bin/qlot"; version asdf "$bin/sbcl" --noinform --non-interactive --no-userinit --eval '(require :asdf)' --eval '(format t "~a~%" (asdf:asdf-version))';;
     python) version python "$bin/python3" --version; version pip "$bin/python3" -m pip --version; version uv "$bin/uv" --version; version ruff "$bin/ruff" --version;;
     lean) version lean "$bin/lean" --version; version lake "$bin/lake" --version; version elan "$bin/elan" --version;;
   esac

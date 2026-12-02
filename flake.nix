@@ -218,8 +218,8 @@
       wasiResource = pkgs.runCommand "nix-pilot-wasi-resource" { } ''
         mkdir -p "$out/lib/wasm32-unknown-wasip1" "$out/lib/wasi"
         ln -s "${llvm.clang-unwrapped.lib}/lib/clang/23/include" "$out/include"
-        archive="${wasiBuiltins}/lib/wasi/libclang_rt.builtins-wasm32.a"
-        test -f "$archive"
+        archive="${wasiBuiltins}/lib/wasip1/libclang_rt.builtins-wasm32.a"
+        test -f "$archive" || { echo "Missing WASI builtins: $archive" >&2; exit 1; }
         ln -s "$archive" "$out/lib/wasm32-unknown-wasip1/libclang_rt.builtins.a"
         ln -s "$archive" "$out/lib/wasi/libclang_rt.builtins-wasm32.a"
       '';

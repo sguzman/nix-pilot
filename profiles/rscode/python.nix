@@ -74,6 +74,8 @@ let
       # Launch the GUI directly so startup failures remain visible.
       exec > >(${pkgs.coreutils}/bin/tee -a "$state/launcher.log") 2>&1
       echo "Starting RSCode Python profile at $state"
+      # The helper is checked separately from the generated launcher.
+      # shellcheck disable=SC1091
       source ${./nvidia-wrapper.sh}
       gpu="''${RSCODE_GPU_WRAPPER:-auto}"
       if [[ "$gpu" == auto ]]; then

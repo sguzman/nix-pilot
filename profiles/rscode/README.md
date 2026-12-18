@@ -30,3 +30,13 @@ Ruff formats Python on save and applies Ruff fixes and import organization on ex
 Run `nix build .#checks.x86_64-linux.rscode-python -L`. The check builds the editor and extension set and compares RSCode's CLI extension list with the declared set. GUI behavior and extension activation still need a desktop session.
 
 RSCode packaging follows its [upstream Nix expression](https://github.com/rokartur/rscode/blob/main/flake.nix). Release hashes come from the upstream release manifest. The three Open VSX hashes come from the [nix-vscode-extensions index](https://github.com/nix-community/nix-vscode-extensions/blob/master/data/cache/open-vsx-latest.json). Update versions and hashes together.
+
+## Graphics on non-NixOS Linux
+
+The launcher detects NVIDIA with `nvidia-smi` and uses a pinned nixGL Vulkan wrapper. It launches the GUI directly and appends output to the profile's `launcher.log`.
+
+The installer and wrapper are rooted under `$XDG_STATE_HOME/rscode/graphics/nvidia` (default `~/.local/state/rscode/graphics/nvidia`). The launcher reuses valid roots and searches the Nix store for the matching NVIDIA installer before downloading. A new driver version may require one download. The cache is shared across RSCode profiles.
+
+Set `RSCODE_GPU_WRAPPER=mesa` for the Mesa wrapper or `RSCODE_GPU_WRAPPER=none` to use the host graphics environment. The default is `auto`.
+
+The NVIDIA cache helper is adapted from [python-basics](https://github.com/sguzman/python-basics/blob/main/nix/nvidia-wrapper.sh).

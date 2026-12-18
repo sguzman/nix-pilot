@@ -55,7 +55,7 @@ let
   });
   launcher = pkgs.writeShellApplication {
     name = "rscode-python";
-    runtimeInputs = [ pkgs.coreutils pkgs.python314 pkgs.uv pkgs.ruff pkgs.ty pkgs.alejandra pkgs.nixd ];
+    runtimeInputs = [ pkgs.coreutils pkgs.jq pkgs.util-linux pkgs.python314 pkgs.uv pkgs.ruff pkgs.ty pkgs.alejandra pkgs.nixd ];
     text = ''
       state="''${XDG_STATE_HOME:-$HOME/.local/state}/rscode/python"
       mkdir -p "$state/User"
@@ -71,7 +71,44 @@ let
         exit 1
       fi
       ln -sfnT ${settings} "$target"
-      exec ${rscode}/bin/rscode --user-data-dir "$state" --extensions-dir ${extensionDir} "$@"
+      # Launch the GUI directly so startup failures remain visible.
+      exec > >(${pkgs.coreutils}/bin/tee -a "$state/launcher.log") 2>&1
+      echo "Starting RSCode Python profile at $state"
+      source ${./nvidia-wrapper.sh}
+      gpu="''${RSCODE_GPU_WRAPPER:-auto}"
+      if [[ "$gpu" == auto ]]; then
+        if command -v nvidia-smi >/dev/null; then gpu=nvidia; else gpu=none; fi
+      fi
+      editor="${rscode}/lib/rscode/rscode"
+      cache="''${XDG_STATE_HOME:-$HOME/.local/state}/rscode/graphics"
+      case "$gpu" in
+        nvidia)
+          if ! command -v nvidia-smi >/dev/null; then
+            echo "nvidia-smi was not found. Set RSCODE_GPU_WRAPPER=none or mesa if appropriate." >&2
+            exit 1
+          fi
+          driver_output="$(nvidia-smi --query-gpu=driver_version --format=csv,noheader)"
+          IFS= read -r version <<< "$driver_output"
+          wrapper="$(prepare_nvidia_wrapper "$cache/nvidia" "$version" "${pkgs.jq}/bin/jq" "${pkgs.util-linux}/bin/flock")"
+          egl_env=()
+          if [[ -r /usr/share/glvnd/egl_vendor.d/50_mesa.json ]]; then
+            egl_env+=( "__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json" )
+          fi
+          export RUST_BACKTRACE="''${RUST_BACKTRACE:-1}"
+          exec "$wrapper/bin/nixVulkanNvidia-$version" ${pkgs.coreutils}/bin/env "''${egl_env[@]}" \
+            "$editor" --user-data-dir "$state" --extensions-dir ${extensionDir} "$@"
+          ;;
+        mesa)
+          mkdir -p "$cache"
+          wrapper="$(nix build --out-link "$cache/mesa" --print-out-paths \
+            github:nix-community/nixGL/4306ae1d15adf3d386f1462b330d4f2648404711#nixVulkanIntel)"
+          exec "$wrapper/bin/nixVulkanIntel" "$editor" --user-data-dir "$state" --extensions-dir ${extensionDir} "$@"
+          ;;
+        none)
+          exec "$editor" --user-data-dir "$state" --extensions-dir ${extensionDir} "$@"
+          ;;
+        *) echo "RSCODE_GPU_WRAPPER must be auto, nvidia, mesa, or none." >&2; exit 2 ;;
+      esac
     '';
   };
   check = pkgs.runCommand "rscode-python-check" { nativeBuildInputs = [ pkgs.jq pkgs.diffutils ]; } ''

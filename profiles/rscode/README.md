@@ -22,14 +22,18 @@ The extension directory is immutable. Add or update extensions in the profile an
 - Ruff
 - VSCode Icons
 - ty
+- Even Better TOML
+- GitLens
+- Error Lens
+- Coverage Gutters
 
-Ruff formats Python on save and applies Ruff fixes and import organization on explicit saves. The Microsoft Python language server is disabled so the ty extension can provide language services. The launcher supplies Python, uv, Ruff, ty, Alejandra and nixd on PATH. Project virtual environments can still be selected in the editor.
+Ruff formats Python on save and applies Ruff fixes and import organization on explicit saves. The Microsoft Python language server is disabled so the ty extension can provide language services. The launcher supplies Python, uv, Ruff, ty, Taplo, pytest, pytest-cov, coverage, Alejandra and nixd on PATH. Project virtual environments can still be selected in the editor.
 
 ## Verify
 
 Run `nix build .#checks.x86_64-linux.rscode-python -L`. The check builds the editor and extension set and compares RSCode's CLI extension list with the declared set. GUI behavior and extension activation still need a desktop session.
 
-RSCode packaging follows its [upstream Nix expression](https://github.com/rokartur/rscode/blob/main/flake.nix). Release hashes come from the upstream release manifest. The three Open VSX hashes come from the [nix-vscode-extensions index](https://github.com/nix-community/nix-vscode-extensions/blob/master/data/cache/open-vsx-latest.json). Update versions and hashes together.
+RSCode packaging follows its [upstream Nix expression](https://github.com/rokartur/rscode/blob/main/flake.nix). Release hashes come from the upstream release manifest. The Open VSX hashes come from the [nix-vscode-extensions index](https://github.com/nix-community/nix-vscode-extensions/blob/master/data/cache/open-vsx-latest.json). Update versions and hashes together.
 
 ## Graphics on non-NixOS Linux
 
@@ -58,3 +62,25 @@ extensions and workspace tasks can execute code.
 Even Better TOML uses the Nix-provided Taplo language server and formatter.
 The bundled Tombi extension is disabled for this launcher to avoid competing
 TOML language services. Mouse-wheel editor zoom is enabled.
+
+## Testing and diagnostics
+
+Pytest discovery is enabled through the Python extension. Select the project's
+Python environment in RSCode. That environment needs pytest for discovery and
+pytest-cov for coverage. The Nix-provided tools are also available on the
+launcher's PATH as a standalone tool environment.
+
+For a uv project, add the development dependencies if they are missing with
+```bash
+uv add --dev pytest pytest-cov
+```
+
+Generate a report from the project root with
+```bash
+uv run pytest --cov=. --cov-report=xml:coverage.xml
+```
+
+Run **Coverage Gutters: Watch** from the command palette to display coverage.
+Adjust `--cov=.` to the package name or source directory for narrower reports.
+GitLens provides Git history and blame views. Error Lens shows existing
+language-server diagnostics inline. Some GitLens features require a paid plan.

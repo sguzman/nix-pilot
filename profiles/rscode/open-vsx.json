@@ -22,5 +22,23 @@
     "name": "even-better-toml",
     "version": "0.21.2",
     "hash": "sha256-89xE8cVR7e85ennw+MXbQGbGpUfiELXDzsRAC/FzsAg="
+  },
+  "eamodio.gitlens": {
+    "publisher": "eamodio",
+    "name": "gitlens",
+    "version": "19.5.0",
+    "hash": "sha256-+0EHM8MSZn4i93bk1e7wqlB0p96ECzwwvo7o2GoYIIo="
+  },
+  "ryanluker.vscode-coverage-gutters": {
+    "publisher": "ryanluker",
+    "name": "vscode-coverage-gutters",
+    "version": "2.15.0",
+    "hash": "sha256-sGsl9aWc6SkEKT7RM7m3g7jeDuX845x1rfWqc8DRcN0="
+  },
+  "usernamehw.errorlens": {
+    "publisher": "usernamehw",
+    "name": "errorlens",
+    "version": "3.30.0",
+    "hash": "sha256-sjYAD1CZi5kiibLTVNy9T8mbZMdYUO68u5hveiEMNPQ="
   }
 }

@@ -16,6 +16,7 @@ let
       };
     };
   taplo = pkgs.taplo.override { withLsp = true; };
+  testTools = pkgs.python314.withPackages (ps: [ ps.pytest ps.pytest-cov ps.coverage ]);
   ext = pkgs.vscode-extensions;
   extensions = [
     ext.kamadorueda.alejandra
@@ -29,6 +30,9 @@ let
     ext.vscode-icons-team.vscode-icons
     ext.astral-sh.ty
     (fromOpenVSX locked."tamasfe.even-better-toml")
+    (fromOpenVSX locked."eamodio.gitlens")
+    (fromOpenVSX locked."usernamehw.errorlens")
+    (fromOpenVSX locked."ryanluker.vscode-coverage-gutters")
   ];
   extensionDir = pkgs.runCommand "rscode-python-extensions" { } ''
     mkdir -p "$out"
@@ -50,6 +54,8 @@ let
     "extensions.autoUpdate" = false;
     "extensions.autoCheckUpdates" = false;
     "python.languageServer" = "None";
+    "python.testing.pytestEnabled" = true;
+    "python.testing.unittestEnabled" = false;
     "nix.enableLanguageServer" = true;
     "nix.serverPath" = "${pkgs.nixd}/bin/nixd";
     "alejandra.program" = "${pkgs.alejandra}/bin/alejandra";
@@ -64,7 +70,7 @@ let
   });
   launcher = pkgs.writeShellApplication {
     name = "rscode-python";
-    runtimeInputs = [ pkgs.coreutils pkgs.jq pkgs.util-linux pkgs.python314 pkgs.uv pkgs.ruff pkgs.ty taplo pkgs.alejandra pkgs.nixd ];
+    runtimeInputs = [ pkgs.coreutils pkgs.jq pkgs.util-linux pkgs.python314 testTools pkgs.uv pkgs.ruff pkgs.ty taplo pkgs.alejandra pkgs.nixd ];
     text = ''
       state="''${XDG_STATE_HOME:-$HOME/.local/state}/rscode/python"
       mkdir -p "$state/User"
@@ -127,11 +133,14 @@ let
   check = pkgs.runCommand "rscode-python-check" { nativeBuildInputs = [ pkgs.jq pkgs.diffutils pkgs.python314 ]; } ''
     test -x ${rscode}/bin/rscode
     test -x ${launcher}/bin/rscode-python
-    jq -e 'length == 11 and ([.[].identifier.id | ascii_downcase] | unique | length == 11)' ${extensionDir}/extensions.json
+    jq -e 'length == 14 and ([.[].identifier.id | ascii_downcase] | unique | length == 14)' ${extensionDir}/extensions.json
     ${lib.concatMapStringsSep "\n" (extension: ''
       test -f "${extensionDir}/${extension.vscodeExtUniqueId}/package.json"
     '') extensions}
     jq -e '."python.languageServer" == "None" and ."[python]"."editor.defaultFormatter" == "charliermarsh.ruff"' ${settings}
+    ${testTools}/bin/pytest --version
+    ${testTools}/bin/coverage --version
+    ${testTools}/bin/python3 -c "import pytest_cov"
     # Exercise RSCode's real CLI extension scanner without starting a GUI.
     mkdir -p "$TMPDIR/home"
     export HOME="$TMPDIR/home"

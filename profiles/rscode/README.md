@@ -26,6 +26,14 @@ The extension directory is immutable. Add or update extensions in the profile an
 - GitLens
 - Error Lens
 - Coverage Gutters
+- Local RSCode Shortcuts
+
+The local shortcut extension is bundled in the immutable profile. Hyprland can
+send Ctrl+Alt+Shift+F6/F7 for previous/next tab, F8/F9 for scrolling, and
+F10/F11 for editor font zoom. Tab switching uses tab order for text tabs
+when the extension API exposes tab groups, with a recent-editor fallback.
+Close existing Python-profile windows before launching the rebuilt profile.
+A separate VSIX installation is unnecessary.
 
 Ruff formats Python on save and applies Ruff fixes and import organization on explicit saves. The Microsoft Python language server is disabled so the ty extension can provide language services. The launcher supplies Python, uv, Ruff, ty, Taplo, pytest, pytest-cov, coverage, Alejandra and nixd on PATH. Project virtual environments can still be selected in the editor.
 

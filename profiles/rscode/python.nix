@@ -1,0 +1,98 @@
+# RSCode Python profile. Other profiles can reuse the launcher and extension set.
+{ pkgs, rscode }:
+let
+  inherit (pkgs) lib;
+  locked = builtins.fromJSON (builtins.readFile ./open-vsx.json);
+  # These universal VSIX hashes are from nix-community/nix-vscode-extensions'
+  # data/cache/open-vsx-latest.json. Keep the URL spelling from that index.
+  fromOpenVSX = entry:
+    pkgs.vscode-utils.buildVscodeMarketplaceExtension {
+      mktplcRef = {
+        inherit (entry) publisher name version;
+      };
+      vsix = pkgs.fetchurl {
+        url = "https://open-vsx.org/api/${entry.publisher}/${entry.name}/${entry.version}/file/${entry.publisher}.${entry.name}-${entry.version}.vsix";
+        inherit (entry) hash;
+      };
+    };
+  ext = pkgs.vscode-extensions;
+  extensions = [
+    ext.kamadorueda.alejandra
+    (fromOpenVSX locked."formulahendry.code-runner")
+    (fromOpenVSX locked."bbenoist.nix")
+    (fromOpenVSX locked."jnoortheen.nix-ide")
+    ext.ms-python.python
+    ext.ms-python.debugpy
+    ext.ms-python.vscode-python-envs
+    ext.charliermarsh.ruff
+    ext.vscode-icons-team.vscode-icons
+    ext.astral-sh.ty
+  ];
+  extensionDir = pkgs.runCommand "rscode-python-extensions" { } ''
+    mkdir -p "$out"
+    ${lib.concatMapStringsSep "\n" (extension: ''
+      ln -s "${extension}/share/vscode/extensions/${extension.vscodeExtUniqueId}" "$out/${extension.vscodeExtUniqueId}"
+    '') extensions}
+    cp ${pkgs.writeText "rscode-python-extensions.json" (pkgs.vscode-utils.toExtensionJson extensions)} "$out/extensions.json"
+  '';
+  settings = pkgs.writeText "rscode-python-settings.json" (builtins.toJSON {
+    "workbench.iconTheme" = "vscode-icons";
+    "editor.minimap.enabled" = false;
+    "extensions.autoUpdate" = false;
+    "extensions.autoCheckUpdates" = false;
+    "python.languageServer" = "None";
+    "nix.enableLanguageServer" = true;
+    "nix.serverPath" = "${pkgs.nixd}/bin/nixd";
+    "alejandra.program" = "${pkgs.alejandra}/bin/alejandra";
+    "[python]" = {
+      "editor.defaultFormatter" = "charliermarsh.ruff";
+      "editor.formatOnSave" = true;
+      "editor.codeActionsOnSave" = {
+        "source.fixAll.ruff" = "explicit";
+        "source.organizeImports.ruff" = "explicit";
+      };
+    };
+  });
+  launcher = pkgs.writeShellApplication {
+    name = "rscode-python";
+    runtimeInputs = [ pkgs.coreutils pkgs.python314 pkgs.uv pkgs.ruff pkgs.ty pkgs.alejandra pkgs.nixd ];
+    text = ''
+      state="''${XDG_STATE_HOME:-$HOME/.local/state}/rscode/python"
+      mkdir -p "$state/User"
+      target="$state/User/settings.json"
+      # Preserve user files. Only replace links previously managed by Nix.
+      if [[ -L "$target" ]]; then
+        case "$(readlink "$target")" in
+          /nix/store/*) ;;
+          *) echo "Refusing to replace non-Nix settings link: $target" >&2; exit 1 ;;
+        esac
+      elif [[ -e "$target" ]]; then
+        echo "Refusing to replace existing settings: $target" >&2
+        exit 1
+      fi
+      ln -sfnT ${settings} "$target"
+      exec ${rscode}/bin/rscode --user-data-dir "$state" --extensions-dir ${extensionDir} "$@"
+    '';
+  };
+  check = pkgs.runCommand "rscode-python-check" { nativeBuildInputs = [ pkgs.jq pkgs.diffutils ]; } ''
+    test -x ${rscode}/bin/rscode
+    test -x ${launcher}/bin/rscode-python
+    jq -e 'length == 10 and ([.[].identifier.id | ascii_downcase] | unique | length == 10)' ${extensionDir}/extensions.json
+    ${lib.concatMapStringsSep "\n" (extension: ''
+      test -f "${extensionDir}/${extension.vscodeExtUniqueId}/package.json"
+    '') extensions}
+    jq -e '."python.languageServer" == "None" and ."[python]"."editor.defaultFormatter" == "charliermarsh.ruff"' ${settings}
+    # Exercise RSCode's real CLI extension scanner without starting a GUI.
+    mkdir -p "$TMPDIR/home"
+    export HOME="$TMPDIR/home"
+    ELECTRON_RUN_AS_NODE=1 ${rscode}/lib/rscode/rscode /app/out/cli.js \
+      --user-data-dir "$TMPDIR/user" --extensions-dir ${extensionDir} \
+      --list-extensions > "$TMPDIR/actual"
+    jq -r '.[].identifier.id | ascii_downcase' ${extensionDir}/extensions.json | sort > "$TMPDIR/expected"
+    sort "$TMPDIR/actual" > "$TMPDIR/sorted"
+    diff -u "$TMPDIR/expected" "$TMPDIR/sorted"
+    touch "$out"
+  '';
+in {
+  inherit launcher check extensionDir settings;
+}

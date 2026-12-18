@@ -234,6 +234,9 @@
         '')
       ];
 
+      rscode = import ./packages/rscode.nix { inherit pkgs; };
+      pythonEditor = import ./profiles/rscode/python.nix { inherit pkgs rscode; };
+
       bundles = {
         default = generalTools;
         rust = rustTools;
@@ -280,9 +283,17 @@
           program = "${runner}/bin/nix-pilot-check";
         };
     in {
-      packages.${system} = pkgs.lib.mapAttrs mkBundle bundles;
+      packages.${system} = pkgs.lib.mapAttrs mkBundle bundles // {
+        inherit rscode;
+        rscode-python = pythonEditor.launcher;
+      };
+      checks.${system}.rscode-python = pythonEditor.check;
       apps.${system} = (pkgs.lib.mapAttrs (name: _: mkApp name) bundles) // {
         build = mkApp "default";
+        rscode-python = {
+          type = "app";
+          program = "${pythonEditor.launcher}/bin/rscode-python";
+        };
         check = mkCheck "cached" "all";
         check-all = mkCheck "all" "all";
         versions = mkCheck "versions" "all";

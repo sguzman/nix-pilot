@@ -1,0 +1,20 @@
+{
+  "formulahendry.code-runner": {
+    "publisher": "formulahendry",
+    "name": "code-runner",
+    "version": "0.12.2",
+    "hash": "sha256-mSRq+q/2vt7JYpduos3QfnDd1YuEBmb9z2f+IeNRPb4="
+  },
+  "bbenoist.nix": {
+    "publisher": "bbenoist",
+    "name": "Nix",
+    "version": "1.0.1",
+    "hash": "sha256-KaEd0ek/PtRQQ/jjiXO+sZ0hFqZAhFUE/gbN/NZwQoE="
+  },
+  "jnoortheen.nix-ide": {
+    "publisher": "jnoortheen",
+    "name": "nix-ide",
+    "version": "0.5.13",
+    "hash": "sha256-5Jp4slwIFUmbusTZlOw8tDXLEznkVXS7bzZxmRoitY0="
+  }
+}

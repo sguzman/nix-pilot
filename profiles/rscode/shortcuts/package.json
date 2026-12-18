@@ -1,0 +1,62 @@
+{
+  "name": "rscode-shortcuts",
+  "displayName": "RSCode Shortcuts",
+  "publisher": "local-tools",
+  "version": "0.2.0",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "main": "./extension.js",
+  "activationEvents": [
+    "onCommand:localTools.previousTab",
+    "onCommand:localTools.nextTab",
+    "onCommand:localTools.scrollUp",
+    "onCommand:localTools.scrollDown"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "localTools.previousTab",
+        "title": "RSCode Shortcuts: Previous Tab"
+      },
+      {
+        "command": "localTools.nextTab",
+        "title": "RSCode Shortcuts: Next Tab"
+      },
+      {
+        "command": "localTools.scrollUp",
+        "title": "RSCode Shortcuts: Scroll Up"
+      },
+      {
+        "command": "localTools.scrollDown",
+        "title": "RSCode Shortcuts: Scroll Down"
+      }
+    ],
+    "keybindings": [
+      {
+        "key": "ctrl+alt+shift+f6",
+        "command": "localTools.previousTab"
+      },
+      {
+        "key": "ctrl+alt+shift+f7",
+        "command": "localTools.nextTab"
+      },
+      {
+        "key": "ctrl+alt+shift+f8",
+        "command": "localTools.scrollUp"
+      },
+      {
+        "key": "ctrl+alt+shift+f9",
+        "command": "localTools.scrollDown"
+      },
+      {
+        "key": "ctrl+alt+shift+f10",
+        "command": "editor.action.fontZoomOut"
+      },
+      {
+        "key": "ctrl+alt+shift+f11",
+        "command": "editor.action.fontZoomIn"
+      }
+    ]
+  }
+}

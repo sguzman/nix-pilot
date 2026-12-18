@@ -40,3 +40,21 @@ The installer and wrapper are rooted under `$XDG_STATE_HOME/rscode/graphics/nvid
 Set `RSCODE_GPU_WRAPPER=mesa` for the Mesa wrapper or `RSCODE_GPU_WRAPPER=none` to use the host graphics environment. The default is `auto`.
 
 The NVIDIA cache helper is adapted from [python-basics](https://github.com/sguzman/python-basics/blob/main/nix/nvidia-wrapper.sh).
+
+## Folder trust and TOML
+
+Launching with one explicit local directory, such as `nix run .#rscode-python -- .`,
+registers that directory in the Python profile's isolated RSCode trust database.
+Descendants inherit trust. Root and home directories are never automatically
+trusted. Set `RSCODE_TRUST_PROJECT=0` to skip registration. Other argument
+combinations are left to RSCode's normal trust prompt.
+
+The bootstrap uses RSCode's current `content.trust.model.key` SQLite storage
+format. If the profile is already running and the folder is new, close its
+windows and relaunch, or use the editor's trust UI. Existing global trust
+settings are left untouched. Review code before trusting a folder because
+extensions and workspace tasks can execute code.
+
+Even Better TOML uses the Nix-provided Taplo language server and formatter.
+The bundled Tombi extension is disabled for this launcher to avoid competing
+TOML language services. Mouse-wheel editor zoom is enabled.

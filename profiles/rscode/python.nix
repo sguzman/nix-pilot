@@ -15,6 +15,7 @@ let
         inherit (entry) hash;
       };
     };
+  taplo = pkgs.taplo.override { withLsp = true; };
   ext = pkgs.vscode-extensions;
   extensions = [
     ext.kamadorueda.alejandra
@@ -27,6 +28,7 @@ let
     ext.charliermarsh.ruff
     ext.vscode-icons-team.vscode-icons
     ext.astral-sh.ty
+    (fromOpenVSX locked."tamasfe.even-better-toml")
   ];
   extensionDir = pkgs.runCommand "rscode-python-extensions" { } ''
     mkdir -p "$out"
@@ -38,6 +40,13 @@ let
   settings = pkgs.writeText "rscode-python-settings.json" (builtins.toJSON {
     "workbench.iconTheme" = "vscode-icons";
     "editor.minimap.enabled" = false;
+    "editor.mouseWheelZoom" = true;
+    "evenBetterToml.taplo.bundled" = false;
+    "evenBetterToml.taplo.path" = "${taplo}/bin/taplo";
+    "[toml]" = {
+      "editor.defaultFormatter" = "tamasfe.even-better-toml";
+      "editor.formatOnSave" = true;
+    };
     "extensions.autoUpdate" = false;
     "extensions.autoCheckUpdates" = false;
     "python.languageServer" = "None";
@@ -55,10 +64,11 @@ let
   });
   launcher = pkgs.writeShellApplication {
     name = "rscode-python";
-    runtimeInputs = [ pkgs.coreutils pkgs.jq pkgs.util-linux pkgs.python314 pkgs.uv pkgs.ruff pkgs.ty pkgs.alejandra pkgs.nixd ];
+    runtimeInputs = [ pkgs.coreutils pkgs.jq pkgs.util-linux pkgs.python314 pkgs.uv pkgs.ruff pkgs.ty taplo pkgs.alejandra pkgs.nixd ];
     text = ''
       state="''${XDG_STATE_HOME:-$HOME/.local/state}/rscode/python"
       mkdir -p "$state/User"
+      state="$(realpath "$state")"
       target="$state/User/settings.json"
       # Preserve user files. Only replace links previously managed by Nix.
       if [[ -L "$target" ]]; then
@@ -71,6 +81,7 @@ let
         exit 1
       fi
       ln -sfnT ${settings} "$target"
+      ${pkgs.python314}/bin/python3 ${./trust_project.py} "$state" ${rscode.version} "$@"
       # Launch the GUI directly so startup failures remain visible.
       exec > >(${pkgs.coreutils}/bin/tee -a "$state/launcher.log") 2>&1
       echo "Starting RSCode Python profile at $state"
@@ -98,25 +109,25 @@ let
           fi
           export RUST_BACKTRACE="''${RUST_BACKTRACE:-1}"
           exec "$wrapper/bin/nixVulkanNvidia-$version" ${pkgs.coreutils}/bin/env "''${egl_env[@]}" \
-            "$editor" --user-data-dir "$state" --extensions-dir ${extensionDir} "$@"
+            "$editor" --user-data-dir "$state" --shared-data-dir "$state/shared" --extensions-dir ${extensionDir} --disable-extension tombi-toml.tombi "$@"
           ;;
         mesa)
           mkdir -p "$cache"
           wrapper="$(nix build --out-link "$cache/mesa" --print-out-paths \
             github:nix-community/nixGL/4306ae1d15adf3d386f1462b330d4f2648404711#nixVulkanIntel)"
-          exec "$wrapper/bin/nixVulkanIntel" "$editor" --user-data-dir "$state" --extensions-dir ${extensionDir} "$@"
+          exec "$wrapper/bin/nixVulkanIntel" "$editor" --user-data-dir "$state" --shared-data-dir "$state/shared" --extensions-dir ${extensionDir} --disable-extension tombi-toml.tombi "$@"
           ;;
         none)
-          exec "$editor" --user-data-dir "$state" --extensions-dir ${extensionDir} "$@"
+          exec "$editor" --user-data-dir "$state" --shared-data-dir "$state/shared" --extensions-dir ${extensionDir} --disable-extension tombi-toml.tombi "$@"
           ;;
         *) echo "RSCODE_GPU_WRAPPER must be auto, nvidia, mesa, or none." >&2; exit 2 ;;
       esac
     '';
   };
-  check = pkgs.runCommand "rscode-python-check" { nativeBuildInputs = [ pkgs.jq pkgs.diffutils ]; } ''
+  check = pkgs.runCommand "rscode-python-check" { nativeBuildInputs = [ pkgs.jq pkgs.diffutils pkgs.python314 ]; } ''
     test -x ${rscode}/bin/rscode
     test -x ${launcher}/bin/rscode-python
-    jq -e 'length == 10 and ([.[].identifier.id | ascii_downcase] | unique | length == 10)' ${extensionDir}/extensions.json
+    jq -e 'length == 11 and ([.[].identifier.id | ascii_downcase] | unique | length == 11)' ${extensionDir}/extensions.json
     ${lib.concatMapStringsSep "\n" (extension: ''
       test -f "${extensionDir}/${extension.vscodeExtUniqueId}/package.json"
     '') extensions}
@@ -130,6 +141,7 @@ let
     jq -r '.[].identifier.id | ascii_downcase' ${extensionDir}/extensions.json | sort > "$TMPDIR/expected"
     sort "$TMPDIR/actual" > "$TMPDIR/sorted"
     diff -u "$TMPDIR/expected" "$TMPDIR/sorted"
+    python3 -m unittest discover -s ${./.} -p "test_trust_project.py"
     touch "$out"
   '';
 in {

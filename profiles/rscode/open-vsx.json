@@ -16,5 +16,11 @@
     "name": "nix-ide",
     "version": "0.5.13",
     "hash": "sha256-5Jp4slwIFUmbusTZlOw8tDXLEznkVXS7bzZxmRoitY0="
+  },
+  "tamasfe.even-better-toml": {
+    "publisher": "tamasfe",
+    "name": "even-better-toml",
+    "version": "0.21.2",
+    "hash": "sha256-89xE8cVR7e85ennw+MXbQGbGpUfiELXDzsRAC/FzsAg="
   }
 }

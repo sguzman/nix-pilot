@@ -18,7 +18,22 @@ let
   taplo = pkgs.taplo.override { withLsp = true; };
   testTools = pkgs.python314.withPackages (ps: [ ps.pytest ps.pytest-cov ps.coverage ]);
   ext = pkgs.vscode-extensions;
+  # The launcher uses an immutable extension directory, so include local commands here.
+  localShortcuts = pkgs.runCommand "vscode-extension-local-tools-rscode-shortcuts-0.2.0" {
+    passthru = {
+      version = "0.2.0";
+      vscodeExtPublisher = "local-tools";
+      vscodeExtName = "rscode-shortcuts";
+      vscodeExtUniqueId = "local-tools.rscode-shortcuts";
+    };
+  } ''
+    target="$out/share/vscode/extensions/local-tools.rscode-shortcuts"
+    mkdir -p "$target"
+    cp ${./shortcuts/package.json} "$target/package.json"
+    cp ${./shortcuts/extension.js} "$target/extension.js"
+  '';
   extensions = [
+    localShortcuts
     ext.kamadorueda.alejandra
     (fromOpenVSX locked."formulahendry.code-runner")
     (fromOpenVSX locked."bbenoist.nix")
@@ -133,10 +148,12 @@ let
   check = pkgs.runCommand "rscode-python-check" { nativeBuildInputs = [ pkgs.jq pkgs.diffutils pkgs.python314 ]; } ''
     test -x ${rscode}/bin/rscode
     test -x ${launcher}/bin/rscode-python
-    jq -e 'length == 14 and ([.[].identifier.id | ascii_downcase] | unique | length == 14)' ${extensionDir}/extensions.json
+    jq -e 'length == 15 and ([.[].identifier.id | ascii_downcase] | unique | length == 15)' ${extensionDir}/extensions.json
     ${lib.concatMapStringsSep "\n" (extension: ''
       test -f "${extensionDir}/${extension.vscodeExtUniqueId}/package.json"
     '') extensions}
+    test -f ${extensionDir}/local-tools.rscode-shortcuts/extension.js
+    jq -e '[.[].identifier.id] | index("local-tools.rscode-shortcuts") != null' ${extensionDir}/extensions.json
     jq -e '."python.languageServer" == "None" and ."[python]"."editor.defaultFormatter" == "charliermarsh.ruff"' ${settings}
     ${testTools}/bin/pytest --version
     ${testTools}/bin/coverage --version

@@ -29,12 +29,19 @@ async function stepTab(direction) {
 
 function scrollLine(direction) {
   const editor = vscode.window.activeTextEditor;
-  const visible = editor?.visibleRanges[0];
-  if (!visible) return;
-  const line = Math.max(0, Math.min(editor.document.lineCount - 1, visible.start.line + direction));
-  const character = Math.min(visible.start.character, editor.document.lineAt(line).text.length);
+  const ranges = editor?.visibleRanges;
+  if (!ranges?.length) {
+    console.warn("RSCode Shortcuts: no active editor viewport");
+    return;
+  }
+  const edge = direction < 0 ? ranges[0].start : ranges[ranges.length - 1].end;
+  const line = edge.line + direction;
+  if (line < 0 || line >= editor.document.lineCount) return;
+  // Reveal just outside the viewport. AtTop can be a no-op in RSCode
+  // because its sticky-scroll padding is included in the target position.
+  const character = Math.min(ranges[0].start.character, editor.document.lineAt(line).text.length);
   const position = new vscode.Position(line, character);
-  editor.revealRange(new vscode.Range(position, position), vscode.TextEditorRevealType.AtTop);
+  editor.revealRange(new vscode.Range(position, position), vscode.TextEditorRevealType.Default);
 }
 
 function activate(context) {

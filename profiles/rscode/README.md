@@ -94,3 +94,9 @@ Run **Coverage Gutters: Watch** from the command palette to display coverage.
 Adjust `--cov=.` to the package name or source directory for narrower reports.
 GitLens provides Git history and blame views. Error Lens shows existing
 language-server diagnostics inline. Some GitLens features require a paid plan.
+
+## Git confirmations
+
+The profile disables confirmation before Git Sync and enables Smart Commit.
+When nothing is staged, committing automatically stages all changes, including
+untracked files. If changes are already staged, the normal staged commit applies.

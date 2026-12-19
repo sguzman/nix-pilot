@@ -60,6 +60,9 @@ let
     "workbench.iconTheme" = "vscode-icons";
     "editor.minimap.enabled" = false;
     "editor.mouseWheelZoom" = true;
+    "git.confirmSync" = false;
+    "git.enableSmartCommit" = true;
+    "git.smartCommitChanges" = "all";
     "evenBetterToml.taplo.bundled" = false;
     "evenBetterToml.taplo.path" = "${taplo}/bin/taplo";
     "[toml]" = {
@@ -155,6 +158,7 @@ let
     test -f ${extensionDir}/local-tools.rscode-shortcuts/extension.js
     jq -e '[.[].identifier.id] | index("local-tools.rscode-shortcuts") != null' ${extensionDir}/extensions.json
     jq -e '."python.languageServer" == "None" and ."[python]"."editor.defaultFormatter" == "charliermarsh.ruff"' ${settings}
+    jq -e '."git.confirmSync" == false and ."git.enableSmartCommit" == true and ."git.smartCommitChanges" == "all"' ${settings}
     ${testTools}/bin/pytest --version
     ${testTools}/bin/coverage --version
     ${testTools}/bin/python3 -c "import pytest_cov"

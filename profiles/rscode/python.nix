@@ -19,9 +19,9 @@ let
   testTools = pkgs.python314.withPackages (ps: [ ps.pytest ps.pytest-cov ps.coverage ]);
   ext = pkgs.vscode-extensions;
   # The launcher uses an immutable extension directory, so include local commands here.
-  localShortcuts = pkgs.runCommand "vscode-extension-local-tools-rscode-shortcuts-0.2.0" {
+  localShortcuts = pkgs.runCommand "vscode-extension-local-tools-rscode-shortcuts-0.2.1" {
     passthru = {
-      version = "0.2.0";
+      version = "0.2.1";
       vscodeExtPublisher = "local-tools";
       vscodeExtName = "rscode-shortcuts";
       vscodeExtUniqueId = "local-tools.rscode-shortcuts";

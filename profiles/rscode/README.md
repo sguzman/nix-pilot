@@ -30,7 +30,9 @@ The extension directory is immutable. Add or update extensions in the profile an
 
 The local shortcut extension is bundled in the immutable profile. Hyprland can
 send Ctrl+Alt+Shift+F6/F7 for previous/next tab, F8/F9 for scrolling, and
-F10/F11 for editor font zoom. Tab switching uses tab order for text tabs
+F10/F11 for editor font zoom. Scrolling reveals the next line outside the
+visible viewport and may move several lines to accommodate sticky scroll.
+Tab switching uses tab order for text tabs
 when the extension API exposes tab groups, with a recent-editor fallback.
 Close existing Python-profile windows before launching the rebuilt profile.
 A separate VSIX installation is unnecessary.

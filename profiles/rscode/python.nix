@@ -112,7 +112,7 @@ let
       # The helper is checked separately from the generated launcher.
       # shellcheck disable=SC1091
       source ${./nvidia-wrapper.sh}
-      gpu="''${RSCODE_GPU_WRAPPER:-auto}"
+      gpu="''${RSCODE_GPU_WRAPPER:-none}"
       if [[ "$gpu" == auto ]]; then
         if command -v nvidia-smi >/dev/null; then gpu=nvidia; else gpu=none; fi
       fi

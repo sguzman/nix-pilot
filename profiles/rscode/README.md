@@ -1,8 +1,19 @@
 # RSCode profiles
 
-The Python profile is the first reusable editor profile. Its settings, tools and extensions live in `python.nix`. The additional Open VSX versions and hashes live in `open-vsx.json`. Other extensions come from the pinned nixpkgs revision.
+The Python, Ruby and V profiles are reusable editor profiles. Their settings, tools and extensions live in `python.nix`, `ruby.nix` and `v.nix`. Ruby and V share `common.nix` and `profile.nix` for extensions and launching. The additional Open VSX versions and hashes live in `open-vsx.json`. Other extensions come from the pinned nixpkgs revision.
 
 ## Use
+
+| Language | Launch | Build and verify |
+| --- | --- | --- |
+| Python | `nix run .#rscode-python -- .` | `nix build .#checks.x86_64-linux.rscode-python -L` |
+| Ruby | `nix run .#rscode-ruby -- .` | `nix build .#checks.x86_64-linux.rscode-ruby -L` |
+| V | `nix run .#rscode-v -- .` | `nix build .#checks.x86_64-linux.rscode-v -L` |
+
+These commands also work from another project using `nix run github:sguzman/nix-pilot#rscode-ruby -- .` (substitute the language as needed). Each launcher has a separate persistent state directory. Workspace `.vscode` tasks and debug configurations remain project-owned.
+
+The Ruby launcher checks and installs the bundle when a single project with a Gemfile is supplied, using `.gem` and `vendor/bundle` in that project. The Gemfile should include `ruby-lsp` and the desired formatter or debugger. The V profile includes VLS and CodeLLDB. The VLS package is built from the pinned source in `packages/vls.nix`.
+
 
 From the repository root, run `nix run .#rscode-python -- .` to open the current directory. Build a GC root with `nix build .#rscode-python`. The launcher is also available as `packages.<system>.rscode-python` for Home Manager consumers.
 
@@ -47,11 +58,11 @@ RSCode packaging follows its [upstream Nix expression](https://github.com/rokart
 
 ## Graphics on non-NixOS Linux
 
-The launcher detects NVIDIA with `nvidia-smi` and uses a pinned nixGL Vulkan wrapper. It launches the GUI directly and appends output to the profile's `launcher.log`.
+The launchers use the host graphics environment by default. Set `RSCODE_GPU_WRAPPER=nvidia` to use the pinned nixGL Vulkan wrapper or `auto` to detect NVIDIA. It launches the GUI directly and appends output to the profile's `launcher.log`.
 
 The installer and wrapper are rooted under `$XDG_STATE_HOME/rscode/graphics/nvidia` (default `~/.local/state/rscode/graphics/nvidia`). The launcher reuses valid roots and searches the Nix store for the matching NVIDIA installer before downloading. A new driver version may require one download. The cache is shared across RSCode profiles.
 
-Set `RSCODE_GPU_WRAPPER=mesa` for the Mesa wrapper or `RSCODE_GPU_WRAPPER=none` to use the host graphics environment. The default is `auto`.
+Set `RSCODE_GPU_WRAPPER=mesa` for the Mesa wrapper or `RSCODE_GPU_WRAPPER=none` for the host graphics environment. The default is `none`.
 
 The NVIDIA cache helper is adapted from [python-basics](https://github.com/sguzman/python-basics/blob/main/nix/nvidia-wrapper.sh).
 

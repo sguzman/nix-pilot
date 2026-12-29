@@ -1,7 +1,6 @@
 """Register one explicitly launched local folder in RSCode's profile trust store.
 
-RSCode currently stores trusted URIs in sharedStorage/state.vscdb. Keep this
-adapter scoped to the Python profile and fail closed if its data is malformed.
+RSCode currently stores trusted URIs in sharedStorage/state.vscdb. Fail closed if its data is malformed.
 """
 import fcntl
 import hashlib
@@ -70,7 +69,7 @@ def register(state, version, folder):
                         return
             if instance_running(state, version):
                 raise RuntimeError(
-                    "Close the running RSCode Python profile and relaunch to register "
+                    "Close the running RSCode profile and relaunch to register "
                     "this folder's trust, or trust it in the editor."
                 )
             entries.append({"uri": {"$mid": 1, "scheme": "file", "path": str(folder)}, "trusted": True})

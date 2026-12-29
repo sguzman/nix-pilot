@@ -236,6 +236,9 @@
 
       rscode = import ./packages/rscode.nix { inherit pkgs; };
       pythonEditor = import ./profiles/rscode/python.nix { inherit pkgs rscode; };
+      rubyEditor = import ./profiles/rscode/ruby.nix { inherit pkgs rscode; };
+      vls = import ./packages/vls.nix { inherit pkgs; };
+      vEditor = import ./profiles/rscode/v.nix { inherit pkgs rscode vls; };
 
       bundles = {
         default = generalTools;
@@ -286,13 +289,28 @@
       packages.${system} = pkgs.lib.mapAttrs mkBundle bundles // {
         inherit rscode;
         rscode-python = pythonEditor.launcher;
+        rscode-ruby = rubyEditor.launcher;
+        rscode-v = vEditor.launcher;
+        inherit vls;
       };
-      checks.${system}.rscode-python = pythonEditor.check;
+      checks.${system} = {
+        rscode-python = pythonEditor.check;
+        rscode-ruby = rubyEditor.check;
+        rscode-v = vEditor.check;
+      };
       apps.${system} = (pkgs.lib.mapAttrs (name: _: mkApp name) bundles) // {
         build = mkApp "default";
         rscode-python = {
           type = "app";
           program = "${pythonEditor.launcher}/bin/rscode-python";
+        };
+        rscode-ruby = {
+          type = "app";
+          program = "${rubyEditor.launcher}/bin/rscode-ruby";
+        };
+        rscode-v = {
+          type = "app";
+          program = "${vEditor.launcher}/bin/rscode-v";
         };
         check = mkCheck "cached" "all";
         check-all = mkCheck "all" "all";

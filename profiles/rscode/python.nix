@@ -86,11 +86,15 @@ let
         "source.organizeImports.ruff" = "explicit";
       };
     };
-  } // workspace.settings // { launch = workspace.launch; }));
+  } // workspace.settings // {
+    "python.defaultInterpreterPath" = "${pkgs.python314}/bin/python3.14";
+    "ruff.path" = [ "${pkgs.ruff}/bin/ruff" ];
+  }));
   launcher = pkgs.writeShellApplication {
     name = "rscode-python";
-    runtimeInputs = [ pkgs.coreutils pkgs.jq pkgs.util-linux pkgs.python314 testTools pkgs.uv pkgs.ruff pkgs.ty taplo pkgs.alejandra pkgs.nixd ];
+    runtimeInputs = [ pkgs.coreutils pkgs.jq pkgs.util-linux pkgs.python314 testTools pkgs.uv pkgs.ruff pkgs.ty taplo pkgs.alejandra pkgs.nixd pkgs.git ];
     text = ''
+      if [[ "$#" -eq 0 ]]; then set -- .; fi
       state="''${XDG_STATE_HOME:-$HOME/.local/state}/rscode/python"
       mkdir -p "$state/User"
       state="$(realpath "$state")"
@@ -108,7 +112,7 @@ let
       ln -sfnT ${settings} "$target"
       # shellcheck disable=SC1091
       source ${./link-user-file.sh}
-      link_user_file ${workspace.tasksFile} "$state/User/tasks.json"
+      remove_legacy_tasks "$state/User/tasks.json" python
       ${pkgs.python314}/bin/python3 ${./trust_project.py} "$state" ${rscode.version} "$@"
       project=""
       if [[ "$#" -eq 0 ]]; then
@@ -119,6 +123,12 @@ let
       if [[ -n "$project" && -f "$project/pyproject.toml" && -f "$project/uv.lock" ]]; then
         export UV_PYTHON="${pkgs.python314}/bin/python3.14" UV_PYTHON_DOWNLOADS=never
         uv sync --locked --project "$project"
+      fi
+      if [[ "$#" -eq 1 && -d "$1" ]]; then
+        workspace_path="$(${pkgs.python314}/bin/python3 ${./prepare_workspace.py} \
+          --python ${pkgs.python314}/bin/python3.14 --ruff ${pkgs.ruff}/bin/ruff \
+          "$state" ${workspace.directory} "$1")"
+        set -- "$workspace_path"
       fi
       # Launch the GUI directly so startup failures remain visible.
       exec > >(${pkgs.coreutils}/bin/tee -a "$state/launcher.log") 2>&1
@@ -188,6 +198,7 @@ let
     diff -u "$TMPDIR/expected" "$TMPDIR/sorted"
     python3 -m unittest discover -s ${./.} -p "test_trust_project.py"
     python3 -m unittest discover -s ${./.} -p "test_workspace_profiles.py"
+    python3 -m unittest discover -s ${./.} -p "test_prepare_workspace.py"
     touch "$out"
   '';
 in {

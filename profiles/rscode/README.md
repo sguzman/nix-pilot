@@ -10,12 +10,17 @@ The Python, Ruby and V profiles are reusable editor profiles. Their settings, to
 | Ruby | `nix run .#rscode-ruby -- .` | `nix build .#checks.x86_64-linux.rscode-ruby -L` |
 | V | `nix run .#rscode-v -- .` | `nix build .#checks.x86_64-linux.rscode-v -L` |
 
-These commands also work from another project using `nix run github:sguzman/nix-pilot#rscode-ruby -- .` (substitute the language as needed). Each launcher has a separate persistent state directory. The launcher installs each profile's tasks as `User/tasks.json` and its debug configurations as the `launch` user setting. Existing project `.vscode` settings and tasks can override or duplicate these entries. User-managed files are preserved if the launcher encounters them. RSCode's handling of user-level tasks and debugging still needs a desktop check.
+These commands also work from another project using `nix run github:sguzman/nix-pilot#rscode-ruby -- .` (substitute the language as needed). Each launcher has a separate persistent state directory.
 
-The Python launcher syncs a project with both `pyproject.toml` and `uv.lock` using `uv sync --locked` before opening it. The copied Python tasks and debugger use the project's `.venv`. For projects without a uv lockfile, select or configure the interpreter in the workspace.
+For a single folder, the launcher creates a workspace file in that state directory when the project lacks a tasks or launch file. The generated workspace supplies the missing configurations and points to the original project. Existing project configurations are preserved. Open a single folder with `-- /path/to/project` or run without arguments to open the current directory. Other argument combinations are passed through to RSCode.
+
+The profiles use workspace launch configurations because RSCode's folder debugger reads workspace or folder launch settings. The earlier launcher wrote global tasks and launch settings. A previous nix-pilot-managed tasks link is removed during launch; user-managed files are preserved. Debugger activation and task execution still require a desktop check.
+
+The Python launcher syncs a project with both `pyproject.toml` and `uv.lock` using `uv sync --locked` before opening it. Generated configurations use the project's `.venv` when available and the Nix-provided Python and Ruff otherwise. Existing project settings retain their normal precedence.
 
 The Ruby launcher checks and installs the bundle when a single project with a Gemfile is supplied, using `.gem` and `vendor/bundle` in that project. The Gemfile should include `ruby-lsp` and the desired formatter or debugger. The V profile includes VLS and CodeLLDB. The VLS package is built from the pinned source in `packages/vls.nix`.
 
+Standalone development shells are available with `nix develop .#python`, `nix develop .#ruby` and `nix develop .#v`. The Ruby shell includes native gem build libraries. The V shell includes VLS and the command-line tools from the V playground. These outputs use the nix-pilot lockfile and currently target `x86_64-linux`.
 
 From the repository root, run `nix run .#rscode-python -- .` to open the current directory. Build a GC root with `nix build .#rscode-python`. The launcher is also available as `packages.<system>.rscode-python` for Home Manager consumers.
 

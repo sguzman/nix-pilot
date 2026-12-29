@@ -12,3 +12,14 @@ link_user_file() {
   fi
   ln -sfnT "$source_file" "$target"
 }
+
+# Remove only the task link installed by the earlier nix-pilot launcher.
+remove_legacy_tasks() {
+  local target="$1" profile="$2" link
+  if [[ -L "$target" ]]; then
+    link="$(readlink "$target")"
+    if [[ "$link" == /nix/store/*-rscode-"$profile"-tasks.json ]]; then
+      rm -- "$target"
+    fi
+  fi
+}

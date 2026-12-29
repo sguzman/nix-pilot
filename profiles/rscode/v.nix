@@ -10,7 +10,6 @@ let
       pkgs.vscode-extensions.vadimcn.vscode-lldb
     ];
     settings = common.settings // workspace.settings // {
-      launch = workspace.launch;
       "editor.inlayHints.enabled" = "on";
       "v.executablePath" = "${pkgs.vlang}/bin/v";
       "v.vls.enable" = true;
@@ -18,7 +17,7 @@ let
       "v.vls.diagnostics" = true;
       "v.vls.inlayHints.enabled" = true;
       "v.vls.coverage.enabled" = true;
-      "code-runner.executorMap" = { v = "${pkgs.vlang}/bin/v run $dir"; };
+      "code-runner.executorMap" = { v = "${pkgs.vlang}/bin/v run \"$dir\""; };
       "[v]" = {
         "editor.defaultFormatter" = "vlanguage.vscode-vlang";
         "editor.formatOnSave" = true;
@@ -26,13 +25,15 @@ let
         "editor.tabSize" = 4;
       };
     };
-    tasksFile = workspace.tasksFile;
-    runtimeInputs = with pkgs; [ vlang vls gcc gdb pkg-config ];
+    workspaceDir = workspace.directory;
+    runtimeInputs = with pkgs; [ vlang vls gcc gdb pkg-config git alejandra nixd common.taplo ];
     extraCheck = ''
       ${workspace.checkExtensions profile.extensionDir}
       jq -e '[.[].identifier.id | ascii_downcase] | index("vlanguage.vscode-vlang") != null and index("vadimcn.vscode-lldb") != null' ${profile.extensionDir}/extensions.json
       jq -e '."v.vls.enable" == true and ."[v]"."editor.insertSpaces" == false' ${profile.settings}
       ${pkgs.vlang}/bin/v version
+      export HOME="$TMPDIR/vls-home" XDG_CACHE_HOME="$TMPDIR/vls-cache"
+      mkdir -p "$HOME" "$XDG_CACHE_HOME"
       python3 - <<'PY'
       import json, subprocess
       message = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"capabilities": {}}}

@@ -1,5 +1,5 @@
 # Shared isolated RSCode launcher and checks for language profiles.
-{ pkgs, rscode, name, extensions, settings, tasksFile, runtimeInputs ? [], prepare ? "", extraCheck ? "" }:
+{ pkgs, rscode, name, extensions, settings, workspaceDir, runtimeInputs ? [], prepare ? "", extraCheck ? "" }:
 let
   inherit (pkgs) lib;
   extensionDir = pkgs.runCommand "rscode-${name}-extensions" { } ''
@@ -14,6 +14,7 @@ let
     name = "rscode-${name}";
     runtimeInputs = [ pkgs.coreutils pkgs.jq pkgs.util-linux pkgs.python3 ] ++ runtimeInputs;
     text = ''
+      if [[ "$#" -eq 0 ]]; then set -- .; fi
       state="''${XDG_STATE_HOME:-$HOME/.local/state}/rscode/${name}"
       mkdir -p "$state/User"
       state="$(realpath "$state")"
@@ -30,9 +31,13 @@ let
       ln -sfnT ${settingsFile} "$target"
       # shellcheck disable=SC1091
       source ${./link-user-file.sh}
-      link_user_file ${tasksFile} "$state/User/tasks.json"
+      remove_legacy_tasks "$state/User/tasks.json" "${name}"
       ${pkgs.python3}/bin/python3 ${./trust_project.py} "$state" ${rscode.version} "$@"
       ${prepare}
+      if [[ "$#" -eq 1 && -d "$1" ]]; then
+        workspace_path="$(${pkgs.python3}/bin/python3 ${./prepare_workspace.py} "$state" ${workspaceDir} "$1")"
+        set -- "$workspace_path"
+      fi
       exec > >(${pkgs.coreutils}/bin/tee -a "$state/launcher.log") 2>&1
       echo "Starting RSCode ${name} profile at $state"
       # shellcheck disable=SC1091
@@ -93,6 +98,7 @@ let
     diff -u "$TMPDIR/expected" "$TMPDIR/sorted"
     python3 -m unittest discover -s ${./.} -p "test_trust_project.py"
     python3 -m unittest discover -s ${./.} -p "test_workspace_profiles.py"
+    python3 -m unittest discover -s ${./.} -p "test_prepare_workspace.py"
     touch "$out"
   '';
 in {

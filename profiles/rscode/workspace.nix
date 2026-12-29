@@ -7,8 +7,7 @@ let
   recommendations = (read "extensions").recommendations;
 in {
   settings = read "settings";
-  launch = read "launch";
-  tasksFile = pkgs.writeText "rscode-${name}-tasks.json" (builtins.readFile (dir + "/tasks.json"));
+  directory = dir;
   checkExtensions = extensionDir: lib.concatMapStringsSep "\n" (id: ''
     jq -e --arg id ${lib.escapeShellArg (lib.toLower id)} 'any(.[].identifier.id; ascii_downcase == $id)' ${extensionDir}/extensions.json
   '') recommendations;

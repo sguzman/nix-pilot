@@ -331,8 +331,35 @@
           program = "${mathlibApp}/bin/nix-pilot-mathlib";
         };
       };
-      devShells.${system} = pkgs.lib.mapAttrs (_: packages: pkgs.mkShell {
+      devShells.${system} = (pkgs.lib.mapAttrs (_: packages: pkgs.mkShell {
         inherit packages;
-      }) bundles;
+      }) bundles) // {
+        python = pkgs.mkShell {
+          packages = pythonTools ++ (with pkgs; [ ty git fish starship nix-output-monitor ]);
+          UV_PYTHON = "${pkgs.python314}/bin/python3.14";
+          UV_PYTHON_DOWNLOADS = "never";
+        };
+        ruby = pkgs.mkShell {
+          packages = with pkgs; [ ruby bundler bundix pkg-config gcc gnumake git fish starship nix-output-monitor ];
+          buildInputs = with pkgs; [ openssl zlib libyaml libffi readline sqlite ];
+          shellHook = ''
+            export GEM_HOME="$PWD/.gem"
+            export BUNDLE_PATH="$PWD/vendor/bundle"
+            export PATH="$GEM_HOME/bin:$PATH"
+            mkdir -p "$GEM_HOME"
+          '';
+        };
+        v = pkgs.mkShell {
+          packages = with pkgs; [
+            vlang vls gcc gdb pkg-config nixd alejandra (taplo.override { withLsp = true; })
+            jq git fish starship mcfly mcfly-fzf fzf zoxide fd eza nix-output-monitor
+            (writeShellScriptBin "exa" ''exec ${eza}/bin/eza "$@"'')
+          ];
+          shellHook = ''
+            export MCFLY_FUZZY=2
+            export MCFLY_KEY_SCHEME=vim
+          '';
+        };
+      };
     };
 }

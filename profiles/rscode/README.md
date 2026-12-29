@@ -76,15 +76,22 @@ Run `nix build .#checks.x86_64-linux.rscode-python -L`. The check builds the edi
 
 RSCode packaging follows its [upstream Nix expression](https://github.com/rokartur/rscode/blob/main/flake.nix). Release hashes come from the upstream release manifest. The Open VSX hashes come from the [nix-vscode-extensions index](https://github.com/nix-community/nix-vscode-extensions/blob/master/data/cache/open-vsx-latest.json). Update versions and hashes together.
 
-## Graphics on non-NixOS Linux
+## Graphics on Linux
 
-The launchers use the host graphics environment by default. Set `RSCODE_GPU_WRAPPER=nvidia` to use the pinned nixGL Vulkan wrapper or `auto` to detect NVIDIA. It launches the GUI directly and appends output to the profile's `launcher.log`.
+RSCode uses a pinned, Nix-built Mesa and Vulkan wrapper by default on non-NixOS systems. It is included in the package and all language launchers. No separate nixGL installation or per-launch build is needed. Systems with `/run/opengl-driver` use their native graphics environment.
 
-The installer and wrapper are rooted under `$XDG_STATE_HOME/rscode/graphics/nvidia` (default `~/.local/state/rscode/graphics/nvidia`). The launcher reuses valid roots and searches the Nix store for the matching NVIDIA installer before downloading. A new driver version may require one download. The cache is shared across RSCode profiles.
+On hybrid AMD/NVIDIA systems the wrapper selects the Mesa RADV driver when an AMD render node is present. The wrapper sets the Vulkan loader paths and Mesa library paths for the editor process.
 
-Set `RSCODE_GPU_WRAPPER=mesa` for the Mesa wrapper or `RSCODE_GPU_WRAPPER=none` for the host graphics environment. The default is `none`.
+| Setting | Behavior |
+| --- | --- |
+| `RSCODE_GPU_WRAPPER=auto` | Default selection |
+| `RSCODE_GPU_WRAPPER=mesa` | Force the bundled Mesa wrapper |
+| `RSCODE_GPU_WRAPPER=none` | Use the host graphics environment |
+| `RSCODE_GPU_WRAPPER=nvidia` | Explicit NVIDIA wrapper for language launchers |
 
-The NVIDIA cache helper is adapted from [python-basics](https://github.com/sguzman/python-basics/blob/main/nix/nvidia-wrapper.sh).
+To select a particular Vulkan manifest, set `RSCODE_MESA_ICD` to its absolute path. Set `RSCODE_GRAPHICS_DEBUG=1` with Mesa to log Vulkan loader diagnostics. The profile launcher also writes output to its `launcher.log` under the profile state directory.
+
+The NVIDIA cache helper is adapted from [python-basics](https://github.com/sguzman/python-basics/blob/main/nix/nvidia-wrapper.sh). Its installer and wrapper are rooted under `$XDG_STATE_HOME/rscode/graphics/nvidia`. The Mesa wrapper is adapted from [nixGL](https://github.com/nix-community/nixGL) under the included MIT license.
 
 ## Folder trust and TOML
 

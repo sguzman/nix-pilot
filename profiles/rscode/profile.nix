@@ -2,6 +2,7 @@
 { pkgs, rscode, name, extensions, settings, workspaceDir, runtimeInputs ? [], prepare ? "", extraCheck ? "" }:
 let
   inherit (pkgs) lib;
+  graphics = import ../../packages/rscode-graphics.nix { inherit pkgs; };
   extensionDir = pkgs.runCommand "rscode-${name}-extensions" { } ''
     mkdir -p "$out"
     ${lib.concatMapStringsSep "\n" (extension: ''
@@ -42,16 +43,14 @@ let
       echo "Starting RSCode ${name} profile at $state"
       # shellcheck disable=SC1091
       source ${./nvidia-wrapper.sh}
-      # Use the host's default graphics selection unless explicitly overridden.
-      gpu="''${RSCODE_GPU_WRAPPER:-none}"
-      if [[ "$gpu" == auto ]]; then
-        if command -v nvidia-smi >/dev/null; then gpu=nvidia; else gpu=none; fi
-      fi
+      # Prefer Mesa on non-NixOS systems, including hybrid AMD/NVIDIA hosts.
+      gpu="''${RSCODE_GPU_WRAPPER:-auto}"
       editor="${rscode}/lib/rscode/rscode"
       cache="''${XDG_STATE_HOME:-$HOME/.local/state}/rscode/graphics"
       args=(--user-data-dir "$state" --shared-data-dir "$state/shared" --extensions-dir ${extensionDir} --disable-extension tombi-toml.tombi)
       case "$gpu" in
         none) exec "$editor" "''${args[@]}" "$@" ;;
+        auto|mesa) exec ${graphics.wrapper}/bin/rscode-graphics "$editor" "''${args[@]}" "$@" ;;
         nvidia)
           if ! command -v nvidia-smi >/dev/null; then
             echo "nvidia-smi was not found. Use RSCODE_GPU_WRAPPER=none if appropriate." >&2
@@ -66,11 +65,6 @@ let
           fi
           export RUST_BACKTRACE="''${RUST_BACKTRACE:-1}"
           exec "$wrapper/bin/nixVulkanNvidia-$version" ${pkgs.coreutils}/bin/env "''${egl_env[@]}" "$editor" "''${args[@]}" "$@"
-          ;;
-        mesa)
-          mkdir -p "$cache"
-          wrapper="$(nix build --out-link "$cache/mesa" --print-out-paths github:nix-community/nixGL/4306ae1d15adf3d386f1462b330d4f2648404711#nixVulkanIntel)"
-          exec "$wrapper/bin/nixVulkanIntel" "$editor" "''${args[@]}" "$@"
           ;;
         *) echo "RSCODE_GPU_WRAPPER must be none, auto, nvidia, or mesa." >&2; exit 2 ;;
       esac

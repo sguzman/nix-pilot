@@ -1,6 +1,7 @@
 # Packaging adapted from https://github.com/rokartur/rscode/blob/main/flake.nix
 { pkgs }:
 let
+  graphics = import ./rscode-graphics.nix { inherit pkgs; };
   release = builtins.fromJSON (builtins.readFile ./rscode-release.json);
   arch = { x86_64-linux = "x64"; aarch64-linux = "arm64"; }.${pkgs.stdenv.hostPlatform.system};
 in
@@ -27,7 +28,11 @@ pkgs.stdenv.mkDerivation {
     runHook preInstall
     mkdir -p "$out/bin" "$out/lib"
     cp -R . "$out/lib/rscode"
-    ln -s "$out/lib/rscode/bin/rscode" "$out/bin/rscode"
+    cat > "$out/bin/rscode" <<EOF
+    #!${pkgs.runtimeShell}
+    exec ${graphics.wrapper}/bin/rscode-graphics "$out/lib/rscode/bin/rscode" "\$@"
+    EOF
+    chmod +x "$out/bin/rscode"
     install -Dm644 com.rokartur.rscode.desktop -t "$out/share/applications"
     install -Dm644 rscode.png -t "$out/share/icons/hicolor/512x512/apps"
     runHook postInstall

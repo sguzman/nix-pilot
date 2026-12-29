@@ -1,0 +1,11 @@
+{
+  "git.confirmSync": false,
+  "git.enableSmartCommit": true,
+  "git.smartCommitChanges": "all",
+  "files.exclude": {
+    "**/build": true,
+    "**/coverage": true,
+    "**/result": true,
+    "**/result-*": true
+  }
+}

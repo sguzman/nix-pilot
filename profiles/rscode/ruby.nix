@@ -1,25 +1,13 @@
 { pkgs, rscode }:
 let
   common = import ./common.nix { inherit pkgs; };
+  workspace = import ./workspace.nix { inherit pkgs; name = "ruby"; };
   profile = import ./profile.nix {
     inherit pkgs rscode;
     name = "ruby";
     extensions = common.extensions ++ [ pkgs.vscode-extensions.shopify.ruby-lsp ];
-    settings = common.settings // {
-      "rubyLsp.rubyVersionManager" = { identifier = "none"; };
-      "rubyLsp.formatter" = "auto";
-      "[ruby]" = {
-        "editor.defaultFormatter" = "Shopify.ruby-lsp";
-        "editor.formatOnSave" = true;
-        "editor.tabSize" = 2;
-        "editor.insertSpaces" = true;
-      };
-      "files.exclude" = {
-        "**/.gem" = true;
-        "**/.ruby-lsp" = true;
-        "**/vendor/bundle" = true;
-      };
-    };
+    settings = common.settings // workspace.settings // { launch = workspace.launch; };
+    tasksFile = workspace.tasksFile;
     runtimeInputs = with pkgs; [ ruby bundler pkg-config gcc gnumake git ];
     # Match the existing Ruby playground's project-local bundle workflow.
     prepare = ''
@@ -40,6 +28,7 @@ let
       fi
     '';
     extraCheck = ''
+      ${workspace.checkExtensions profile.extensionDir}
       jq -e '[.[].identifier.id | ascii_downcase] | index("shopify.ruby-lsp") != null' ${profile.extensionDir}/extensions.json
       jq -e '."rubyLsp.rubyVersionManager".identifier == "none" and ."[ruby]"."editor.defaultFormatter" == "Shopify.ruby-lsp"' ${profile.settings}
       ${pkgs.ruby}/bin/ruby --version

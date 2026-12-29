@@ -1,6 +1,6 @@
 # RSCode profiles
 
-The Python, Ruby and V profiles are reusable editor profiles. Their settings, tools and extensions live in `python.nix`, `ruby.nix` and `v.nix`. Ruby and V share `common.nix` and `profile.nix` for extensions and launching. The additional Open VSX versions and hashes live in `open-vsx.json`. Other extensions come from the pinned nixpkgs revision.
+The Python, Ruby and V profiles are reusable editor profiles. Their settings, tools and extensions live in `python.nix`, `ruby.nix` and `v.nix`. Ruby and V share `common.nix` and `profile.nix` for extensions and launching. The original settings, tasks, launch configurations and extension recommendations from the three basics repos are copied under `workspaces/<language>/.vscode/`. The additional Open VSX versions and hashes live in `open-vsx.json`. Other extensions come from the pinned nixpkgs revision.
 
 ## Use
 
@@ -10,7 +10,9 @@ The Python, Ruby and V profiles are reusable editor profiles. Their settings, to
 | Ruby | `nix run .#rscode-ruby -- .` | `nix build .#checks.x86_64-linux.rscode-ruby -L` |
 | V | `nix run .#rscode-v -- .` | `nix build .#checks.x86_64-linux.rscode-v -L` |
 
-These commands also work from another project using `nix run github:sguzman/nix-pilot#rscode-ruby -- .` (substitute the language as needed). Each launcher has a separate persistent state directory. Workspace `.vscode` tasks and debug configurations remain project-owned.
+These commands also work from another project using `nix run github:sguzman/nix-pilot#rscode-ruby -- .` (substitute the language as needed). Each launcher has a separate persistent state directory. The launcher installs each profile's tasks as `User/tasks.json` and its debug configurations as the `launch` user setting. Existing project `.vscode` settings and tasks can override or duplicate these entries. User-managed files are preserved if the launcher encounters them. RSCode's handling of user-level tasks and debugging still needs a desktop check.
+
+The Python launcher syncs a project with both `pyproject.toml` and `uv.lock` using `uv sync --locked` before opening it. The copied Python tasks and debugger use the project's `.venv`. For projects without a uv lockfile, select or configure the interpreter in the workspace.
 
 The Ruby launcher checks and installs the bundle when a single project with a Gemfile is supplied, using `.gem` and `vendor/bundle` in that project. The Gemfile should include `ruby-lsp` and the desired formatter or debugger. The V profile includes VLS and CodeLLDB. The VLS package is built from the pinned source in `packages/vls.nix`.
 

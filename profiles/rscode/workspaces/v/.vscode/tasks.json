@@ -1,0 +1,65 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Run current V example",
+      "type": "process",
+      "command": "v",
+      "args": ["run", "${fileDirname}"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Test current V example",
+      "type": "process",
+      "command": "v",
+      "args": ["test", "${fileDirname}"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Check V code",
+      "type": "process",
+      "command": "v",
+      "args": ["-check", "${fileDirname}"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Vet V code",
+      "type": "process",
+      "command": "v",
+      "args": ["vet", "-W", "${fileDirname}"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Verify V formatting",
+      "type": "process",
+      "command": "v",
+      "args": ["fmt", "-verify", "${fileDirname}"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Prepare debug output directory",
+      "type": "process",
+      "command": "mkdir",
+      "args": ["-p", "build"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Build debug binary",
+      "type": "process",
+      "command": "v",
+      "args": ["-g", "-o", "build/debug-target", "${fileDirname}"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "dependsOn": "Prepare debug output directory",
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    }
+  ]
+}

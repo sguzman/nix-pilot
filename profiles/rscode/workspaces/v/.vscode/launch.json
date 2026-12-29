@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug current V example (CodeLLDB)",
+      "type": "lldb",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/debug-target",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "Build debug binary"
+    }
+  ]
+}

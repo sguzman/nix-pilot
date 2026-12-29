@@ -1,5 +1,5 @@
 # Shared isolated RSCode launcher and checks for language profiles.
-{ pkgs, rscode, name, extensions, settings, runtimeInputs ? [], prepare ? "", extraCheck ? "" }:
+{ pkgs, rscode, name, extensions, settings, tasksFile, runtimeInputs ? [], prepare ? "", extraCheck ? "" }:
 let
   inherit (pkgs) lib;
   extensionDir = pkgs.runCommand "rscode-${name}-extensions" { } ''
@@ -28,6 +28,9 @@ let
         exit 1
       fi
       ln -sfnT ${settingsFile} "$target"
+      # shellcheck disable=SC1091
+      source ${./link-user-file.sh}
+      link_user_file ${tasksFile} "$state/User/tasks.json"
       ${pkgs.python3}/bin/python3 ${./trust_project.py} "$state" ${rscode.version} "$@"
       ${prepare}
       exec > >(${pkgs.coreutils}/bin/tee -a "$state/launcher.log") 2>&1
@@ -89,6 +92,7 @@ let
     sort "$TMPDIR/actual" > "$TMPDIR/sorted"
     diff -u "$TMPDIR/expected" "$TMPDIR/sorted"
     python3 -m unittest discover -s ${./.} -p "test_trust_project.py"
+    python3 -m unittest discover -s ${./.} -p "test_workspace_profiles.py"
     touch "$out"
   '';
 in {

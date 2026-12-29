@@ -1,0 +1,12 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "ruby_lsp",
+      "name": "Debug current Ruby file",
+      "request": "launch",
+      "command": "ruby -Ilib -Itest",
+      "file": "${relativeFile}"
+    }
+  ]
+}

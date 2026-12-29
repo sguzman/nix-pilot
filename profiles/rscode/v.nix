@@ -1,6 +1,7 @@
 { pkgs, rscode, vls }:
 let
   common = import ./common.nix { inherit pkgs; };
+  workspace = import ./workspace.nix { inherit pkgs; name = "v"; };
   profile = import ./profile.nix {
     inherit pkgs rscode;
     name = "v";
@@ -8,7 +9,8 @@ let
       pkgs.vscode-extensions.vlanguage.vscode-vlang
       pkgs.vscode-extensions.vadimcn.vscode-lldb
     ];
-    settings = common.settings // {
+    settings = common.settings // workspace.settings // {
+      launch = workspace.launch;
       "editor.inlayHints.enabled" = "on";
       "v.executablePath" = "${pkgs.vlang}/bin/v";
       "v.vls.enable" = true;
@@ -24,8 +26,10 @@ let
         "editor.tabSize" = 4;
       };
     };
+    tasksFile = workspace.tasksFile;
     runtimeInputs = with pkgs; [ vlang vls gcc gdb pkg-config ];
     extraCheck = ''
+      ${workspace.checkExtensions profile.extensionDir}
       jq -e '[.[].identifier.id | ascii_downcase] | index("vlanguage.vscode-vlang") != null and index("vadimcn.vscode-lldb") != null' ${profile.extensionDir}/extensions.json
       jq -e '."v.vls.enable" == true and ."[v]"."editor.insertSpaces" == false' ${profile.settings}
       ${pkgs.vlang}/bin/v version

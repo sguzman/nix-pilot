@@ -2,6 +2,7 @@
 { pkgs, rscode }:
 let
   inherit (pkgs) lib;
+  workspace = import ./workspace.nix { inherit pkgs; name = "python"; };
   locked = builtins.fromJSON (builtins.readFile ./open-vsx.json);
   # These universal VSIX hashes are from nix-community/nix-vscode-extensions'
   # data/cache/open-vsx-latest.json. Keep the URL spelling from that index.
@@ -56,7 +57,7 @@ let
     '') extensions}
     cp ${pkgs.writeText "rscode-python-extensions.json" (pkgs.vscode-utils.toExtensionJson extensions)} "$out/extensions.json"
   '';
-  settings = pkgs.writeText "rscode-python-settings.json" (builtins.toJSON {
+  settings = pkgs.writeText "rscode-python-settings.json" (builtins.toJSON ({
     "workbench.iconTheme" = "vscode-icons";
     "editor.minimap.enabled" = false;
     "editor.mouseWheelZoom" = true;
@@ -85,7 +86,7 @@ let
         "source.organizeImports.ruff" = "explicit";
       };
     };
-  });
+  } // workspace.settings // { launch = workspace.launch; }));
   launcher = pkgs.writeShellApplication {
     name = "rscode-python";
     runtimeInputs = [ pkgs.coreutils pkgs.jq pkgs.util-linux pkgs.python314 testTools pkgs.uv pkgs.ruff pkgs.ty taplo pkgs.alejandra pkgs.nixd ];
@@ -105,7 +106,20 @@ let
         exit 1
       fi
       ln -sfnT ${settings} "$target"
+      # shellcheck disable=SC1091
+      source ${./link-user-file.sh}
+      link_user_file ${workspace.tasksFile} "$state/User/tasks.json"
       ${pkgs.python314}/bin/python3 ${./trust_project.py} "$state" ${rscode.version} "$@"
+      project=""
+      if [[ "$#" -eq 0 ]]; then
+        project="$PWD"
+      elif [[ "$#" -eq 1 && -d "$1" ]]; then
+        project="$(realpath "$1")"
+      fi
+      if [[ -n "$project" && -f "$project/pyproject.toml" && -f "$project/uv.lock" ]]; then
+        export UV_PYTHON="${pkgs.python314}/bin/python3.14" UV_PYTHON_DOWNLOADS=never
+        uv sync --locked --project "$project"
+      fi
       # Launch the GUI directly so startup failures remain visible.
       exec > >(${pkgs.coreutils}/bin/tee -a "$state/launcher.log") 2>&1
       echo "Starting RSCode Python profile at $state"
@@ -149,6 +163,7 @@ let
     '';
   };
   check = pkgs.runCommand "rscode-python-check" { nativeBuildInputs = [ pkgs.jq pkgs.diffutils pkgs.python314 ]; } ''
+    ${workspace.checkExtensions extensionDir}
     test -x ${rscode}/bin/rscode
     test -x ${launcher}/bin/rscode-python
     jq -e 'length == 15 and ([.[].identifier.id | ascii_downcase] | unique | length == 15)' ${extensionDir}/extensions.json
@@ -172,6 +187,7 @@ let
     sort "$TMPDIR/actual" > "$TMPDIR/sorted"
     diff -u "$TMPDIR/expected" "$TMPDIR/sorted"
     python3 -m unittest discover -s ${./.} -p "test_trust_project.py"
+    python3 -m unittest discover -s ${./.} -p "test_workspace_profiles.py"
     touch "$out"
   '';
 in {

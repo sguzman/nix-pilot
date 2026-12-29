@@ -25,7 +25,7 @@ let
   '';
   ext = pkgs.vscode-extensions;
 in {
-  inherit taplo;
+  inherit taplo fromOpenVSX locked;
   extensions = [
     localShortcuts
     ext.kamadorueda.alejandra

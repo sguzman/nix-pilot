@@ -5,7 +5,11 @@
 
   outputs = { nixpkgs, ... }:
     let
-      system = "x86_64-linux";
+      # Add a target here after checking package availability and platform-specific bundles.
+      supportedSystems = [ "x86_64-linux" ];
+      forSystems = nixpkgs.lib.genAttrs supportedSystems;
+      perSystem = system:
+    let
       pkgs = import nixpkgs {
         inherit system;
         config.allowUnfree = true;
@@ -17,13 +21,14 @@
 
       # Keep the compiler, Cargo, formatter and Clippy on one toolchain.
       rust = pkgs.rustPackages_1_99;
+      rustAnalyzer = pkgs.rust-analyzer.override { rustPlatform = rust.rustPlatform; };
       rustTools = assert rust.rustc.version == "1.99.1"; [
         rust.rustc
         rust.cargo
         rust.rustfmt
         rust.clippy
+        rustAnalyzer
       ] ++ (with pkgs; [
-        rust-analyzer
         cargo-nextest
         cargo-watch
         cargo-expand
@@ -42,6 +47,7 @@
       # GCC is the default C/C++ compiler; Clang is available explicitly.
       # LLVM 23 matches the major version used to build Rust 1.99.1.
       llvm = pkgs.llvmPackages_23;
+      rustEnvironment = import ./profiles/rscode/rust-env.nix { inherit pkgs rust llvm; };
       cppTools = with pkgs; [
         gcc
         binutils
@@ -235,6 +241,7 @@
       ];
 
       rscode = import ./packages/rscode.nix { inherit pkgs; };
+      rustEditor = import ./profiles/rscode/rust.nix { inherit pkgs rscode rust llvm rustTools; };
       pythonEditor = import ./profiles/rscode/python.nix { inherit pkgs rscode; };
       rubyEditor = import ./profiles/rscode/ruby.nix { inherit pkgs rscode; };
       vls = import ./packages/vls.nix { inherit pkgs; };
@@ -286,20 +293,26 @@
           program = "${runner}/bin/nix-pilot-check";
         };
     in {
-      packages.${system} = pkgs.lib.mapAttrs mkBundle bundles // {
+      packages = pkgs.lib.mapAttrs mkBundle bundles // {
         inherit rscode;
+        rscode-rust = rustEditor.launcher;
         rscode-python = pythonEditor.launcher;
         rscode-ruby = rubyEditor.launcher;
         rscode-v = vEditor.launcher;
         inherit vls;
       };
-      checks.${system} = {
+      checks = {
+        rscode-rust = rustEditor.check;
         rscode-python = pythonEditor.check;
         rscode-ruby = rubyEditor.check;
         rscode-v = vEditor.check;
       };
-      apps.${system} = (pkgs.lib.mapAttrs (name: _: mkApp name) bundles) // {
+      apps = (pkgs.lib.mapAttrs (name: _: mkApp name) bundles) // {
         build = mkApp "default";
+        rscode-rust = {
+          type = "app";
+          program = "${rustEditor.launcher}/bin/rscode-rust";
+        };
         rscode-python = {
           type = "app";
           program = "${pythonEditor.launcher}/bin/rscode-python";
@@ -331,9 +344,14 @@
           program = "${mathlibApp}/bin/nix-pilot-mathlib";
         };
       };
-      devShells.${system} = (pkgs.lib.mapAttrs (_: packages: pkgs.mkShell {
+      devShells = (pkgs.lib.mapAttrs (_: packages: pkgs.mkShell {
         inherit packages;
       }) bundles) // {
+        rust = pkgs.mkShell {
+          packages = rustTools ++ rustEnvironment.tools ++ (with pkgs; [ fish starship nix-output-monitor ]);
+          buildInputs = rustEnvironment.libraries;
+          shellHook = rustEnvironment.exports;
+        };
         python = pkgs.mkShell {
           packages = pythonTools ++ (with pkgs; [ ty git fish starship nix-output-monitor ]);
           UV_PYTHON = "${pkgs.python314}/bin/python3.14";
@@ -361,5 +379,11 @@
           '';
         };
       };
+    };
+    in {
+      packages = forSystems (system: (perSystem system).packages);
+      checks = forSystems (system: (perSystem system).checks);
+      apps = forSystems (system: (perSystem system).apps);
+      devShells = forSystems (system: (perSystem system).devShells);
     };
 }

@@ -1,0 +1,277 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Rust: check workspace",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "check",
+        "--workspace",
+        "--all-targets"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Rust: build workspace",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "build",
+        "--workspace"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Rust: build release",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "build",
+        "--workspace",
+        "--release"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Rust: run package",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "run"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Rust: test workspace",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "test",
+        "--workspace"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Rust: test documentation",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "test",
+        "--workspace",
+        "--doc"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Rust: nextest",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "nextest",
+        "run",
+        "--workspace"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Rust: format check",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Rust: format files",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "fmt",
+        "--all"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Rust: Clippy",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Rust: documentation",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "doc",
+        "--workspace",
+        "--no-deps"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Rust: coverage (LCOV)",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "llvm-cov",
+        "--workspace",
+        "--lcov",
+        "--output-path",
+        "lcov.info"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Rust: audit dependencies",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "audit"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Rust: dependency policy",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "deny",
+        "check"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Rust: unused dependencies",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "machete"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Rust: outdated dependencies",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "outdated"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Rust: expand macros",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "expand"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Rust: release binary size",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "bloat",
+        "--release"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Rust: benchmarks",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "bench",
+        "--workspace"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Rust: flamegraph",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "flamegraph"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    }
+  ]
+}

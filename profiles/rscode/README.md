@@ -1,6 +1,19 @@
 # RSCode profiles
 
-The Python, Ruby and V profiles are reusable editor profiles. Their settings, tools and extensions live in `python.nix`, `ruby.nix` and `v.nix`. Ruby and V share `common.nix` and `profile.nix` for extensions and launching. The original settings, tasks, launch configurations and extension recommendations from the three basics repos are copied under `workspaces/<language>/.vscode/`. The additional Open VSX versions and hashes live in `open-vsx.json`. Other extensions come from the pinned nixpkgs revision.
+## Rust
+
+The Rust profile targets `x86_64-linux` through the flake’s `supportedSystems` list. Add a platform there after checking package availability and the platform-specific graphics, CUDA, and WASI bundles. Only x86_64 Linux is currently configured.
+
+From a Rust project, run `nix run github:sguzman/nix-pilot#rscode-rust -- .`. Use `nix develop github:sguzman/nix-pilot#rust` for the matching command-line environment. From a nix-pilot checkout, run `nix build .#checks.x86_64-linux.rscode-rust -L` for the profile and offline Cargo smoke checks.
+
+The profile includes Rust 1.99.1, Cargo, rustfmt, Clippy, rust-analyzer with matching standard-library sources, CodeLLDB, and Coverage Gutters. The workspace supplies tasks for checking, building, running, testing, formatting, linting, documentation, coverage, dependency inspection, macro expansion, benchmarking, size analysis, and profiling. Choose **Rust: debug binary**, **Rust: debug tests**, or **Rust: debug examples** in Run and Debug. CodeLLDB selects a Cargo target when multiple targets match. Projects with their own `.vscode/tasks.json` or `launch.json` retain those files.
+
+Use **Rust: coverage (LCOV)** and then **Coverage Gutters: Watch** to view `lcov.info`. Audit and outdated checks may access the network. Flamegraphs require a working `perf` setup and host permissions. Dependency policy checks use the project’s `deny.toml` or cargo-deny defaults. Features are left at each project’s defaults because some projects have mutually exclusive features. Add project-specific settings in `.vscode/settings.json`.
+
+The environment provides native OpenSSL, zlib, libffi and SQLite development libraries, GCC, Clang, LLDB, CMake, pkg-config and LLVM coverage tools. It sets the Rust source and LLVM paths and exposes native library discovery paths. No GPU wrapper is enabled by default. For desktop QA, launch `nix run .#rscode-rust -- profiles/rscode/fixtures/rust` from this checkout. Try the default build task, tests, formatting, a breakpoint in `double`, and the coverage task. The fixture has a binary, library, integration test and example. GUI extension activation, debugger interaction, and visual appearance still require desktop QA.
+
+
+The Python, Ruby, V and Rust profiles are reusable editor profiles. Their settings, tools and extensions live in `python.nix`, `ruby.nix`, `v.nix` and `rust.nix`. Ruby and V share `common.nix` and `profile.nix` for extensions and launching. The original settings, tasks, launch configurations and extension recommendations from the basics repos and Rust workspace profile are copied under `workspaces/<language>/.vscode/`. The additional Open VSX versions and hashes live in `open-vsx.json`. Other extensions come from the pinned nixpkgs revision.
 
 ## Use
 

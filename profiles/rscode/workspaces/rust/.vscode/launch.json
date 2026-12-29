@@ -1,0 +1,45 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Rust: debug binary",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": [
+          "build"
+        ],
+        "cwd": "${workspaceFolder}"
+      },
+      "cwd": "${workspaceFolder}",
+      "args": []
+    },
+    {
+      "name": "Rust: debug tests",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": [
+          "test"
+        ],
+        "cwd": "${workspaceFolder}"
+      },
+      "cwd": "${workspaceFolder}",
+      "args": []
+    },
+    {
+      "name": "Rust: debug examples",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": [
+          "build",
+          "--examples"
+        ],
+        "cwd": "${workspaceFolder}"
+      },
+      "cwd": "${workspaceFolder}",
+      "args": []
+    }
+  ]
+}

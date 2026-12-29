@@ -27,6 +27,7 @@ jobs:
       - name: Build and check all language profiles
         run: >-
           nix build --keep-going --no-link -L
+          .#checks.x86_64-linux.rscode-rust
           .#checks.x86_64-linux.rscode-python
           .#checks.x86_64-linux.rscode-ruby
           .#checks.x86_64-linux.rscode-v

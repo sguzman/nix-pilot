@@ -16,6 +16,8 @@ let
   exports = lib.concatStringsSep "\n" (lib.mapAttrsToList
     (name: value: "export ${name}=${lib.escapeShellArg value}") variables) + "\n" + ''
     export PKG_CONFIG_PATH="${lib.makeSearchPathOutput "dev" "lib/pkgconfig" libraries}:${lib.makeSearchPathOutput "dev" "share/pkgconfig" libraries}:${lib.makeSearchPath "lib/pkgconfig" libraries}:''${PKG_CONFIG_PATH:-}"
+    export CPATH="${lib.makeSearchPathOutput "dev" "include" libraries}''${CPATH:+:$CPATH}"
+    export LIBRARY_PATH="${lib.concatMapStringsSep ":" (p: "${lib.getLib p}/lib") libraries}''${LIBRARY_PATH:+:$LIBRARY_PATH}"
     export NIX_CFLAGS_COMPILE="${lib.concatMapStringsSep " " (p: "-I${lib.getDev p}/include") libraries} ''${NIX_CFLAGS_COMPILE:-}"
     export NIX_LDFLAGS="${lib.concatMapStringsSep " " (p: "-L${lib.getLib p}/lib -rpath ${lib.getLib p}/lib") libraries} ''${NIX_LDFLAGS:-}"
   '';

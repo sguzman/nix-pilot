@@ -11,6 +11,7 @@ rust-analyzer --version
 test -f "$RUST_SRC_PATH/core/src/lib.rs"
 test -x "$LLVM_COV"
 test -x "$LLVM_PROFDATA"
+printf '#include <openssl/ssl.h>\n#include <zlib.h>\n#include <ffi.h>\n#include <sqlite3.h>\n' | gcc -x c -fsyntax-only -
 for subcommand in nextest watch expand audit deny bloat llvm-cov flamegraph outdated machete add; do
   command -v "cargo-$subcommand" >/dev/null
 done

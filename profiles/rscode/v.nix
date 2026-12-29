@@ -31,9 +31,9 @@ let
       ${workspace.checkExtensions profile.extensionDir}
       jq -e '[.[].identifier.id | ascii_downcase] | index("vlanguage.vscode-vlang") != null and index("vadimcn.vscode-lldb") != null' ${profile.extensionDir}/extensions.json
       jq -e '."v.vls.enable" == true and ."[v]"."editor.insertSpaces" == false' ${profile.settings}
-      ${pkgs.vlang}/bin/v version
       export HOME="$TMPDIR/vls-home" XDG_CACHE_HOME="$TMPDIR/vls-cache"
       mkdir -p "$HOME" "$XDG_CACHE_HOME"
+      ${pkgs.vlang}/bin/v version
       python3 - <<'PY'
       import json, subprocess
       message = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"capabilities": {}}}

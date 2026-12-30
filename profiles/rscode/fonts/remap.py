@@ -10,6 +10,10 @@ from fontTools.ttLib import TTFont
 
 FAMILY = "RSCode Editor Mono"
 POSTSCRIPT = "RSCodeEditorMono"
+SOURCE_FACES = {
+    "MonaspaceKrypton-Bold", "MonaspaceKrypton-BoldItalic",
+    "MonaspaceKrypton-ExtraBold", "MonaspaceKrypton-ExtraBoldItalic",
+}
 
 
 def remap(source: Path, destination: Path) -> str | None:
@@ -74,7 +78,7 @@ def main() -> None:
     args.destination.mkdir(parents=True, exist_ok=True)
     faces = set()
     for source in sorted(args.source.rglob("*")):
-        if source.suffix.lower() in (".otf", ".ttf"):
+        if source.stem in SOURCE_FACES and source.suffix.lower() in (".otf", ".ttf"):
             face = remap(source, args.destination)
             if face:
                 faces.add(face)

@@ -5,6 +5,9 @@
     "tamasfe.even-better-toml",
     "usernamehw.errorlens",
     "eamodio.gitlens",
-    "ryanluker.vscode-coverage-gutters"
+    "ryanluker.vscode-coverage-gutters",
+    "fill-labs.dependi",
+    "itsyaasir.rust-feature-toggler",
+    "0xDimay.rust-use-graph"
   ]
 }

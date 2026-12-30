@@ -16,7 +16,7 @@
       };
 
       generalTools = with pkgs; [
-        nix-output-monitor
+        rom
       ];
 
       # Keep the compiler, Cargo, formatter and Clippy on one toolchain.
@@ -274,9 +274,9 @@
         let
           wrapper = pkgs.writeShellApplication {
             name = "nix-pilot-build-${name}";
-            runtimeInputs = [ pkgs.nix-output-monitor ];
+            runtimeInputs = [ pkgs.rom ];
             text = ''
-              exec nom build .#${name} --out-link ${if name == "default" then "result" else "result-${name}"} "$@"
+              exec rom build .#${name} -- --out-link ${if name == "default" then "result" else "result-${name}"} "$@"
             '';
           };
         in {
@@ -287,7 +287,7 @@
       mkCheck = mode: selection:
         let
           runner = pkgs.writeShellScriptBin "nix-pilot-check" ''
-            export PATH="${pkgs.lib.makeBinPath [ pkgs.coreutils pkgs.nix-output-monitor ]}:$PATH"
+            export PATH="${pkgs.lib.makeBinPath [ pkgs.coreutils pkgs.rom ]}:$PATH"
             exec ${pkgs.bash}/bin/bash ${./scripts/check.sh} ${mode} ${selection}
           '';
         in {
@@ -352,17 +352,17 @@
         inherit packages;
       }) bundles) // {
         rust = pkgs.mkShell {
-          packages = rustTools ++ rustEnvironment.tools ++ (with pkgs; [ fish starship nix-output-monitor ]);
+          packages = rustTools ++ rustEnvironment.tools ++ (with pkgs; [ fish starship rom ]);
           buildInputs = rustEnvironment.libraries;
           shellHook = rustEnvironment.exports;
         };
         python = pkgs.mkShell {
-          packages = pythonTools ++ (with pkgs; [ ty git fish starship nix-output-monitor ]);
+          packages = pythonTools ++ (with pkgs; [ ty git fish starship rom ]);
           UV_PYTHON = "${pkgs.python314}/bin/python3.14";
           UV_PYTHON_DOWNLOADS = "never";
         };
         ruby = pkgs.mkShell {
-          packages = with pkgs; [ ruby bundler bundix pkg-config gcc gnumake git fish starship nix-output-monitor ];
+          packages = with pkgs; [ ruby bundler bundix pkg-config gcc gnumake git fish starship rom ];
           buildInputs = with pkgs; [ openssl zlib libyaml libffi readline sqlite ];
           shellHook = ''
             export GEM_HOME="$PWD/.gem"
@@ -374,8 +374,7 @@
         v = pkgs.mkShell {
           packages = with pkgs; [
             vlang vls gcc gdb pkg-config nixd alejandra (taplo.override { withLsp = true; })
-            jq git fish starship mcfly mcfly-fzf fzf zoxide fd eza nix-output-monitor
-            (writeShellScriptBin "exa" ''exec ${eza}/bin/eza "$@"'')
+            jq git fish starship mcfly mcfly-fzf fzf zoxide fd eza rom
           ];
           shellHook = ''
             export MCFLY_FUZZY=2

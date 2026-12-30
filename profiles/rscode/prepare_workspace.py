@@ -7,6 +7,25 @@ from pathlib import Path
 import sys
 import tempfile
 
+RUST_FEATURE_SETTINGS = {
+    "rust-analyzer.cargo.features",
+    "rust-analyzer.cargo.noDefaultFeatures",
+    "rust-analyzer.cargo.target",
+}
+
+
+def is_saved_rust_feature_selection(target: Path, config: dict) -> bool:
+    """Accept only feature toggler settings added to an otherwise unchanged workspace."""
+    try:
+        saved = json.loads(target.read_text())
+        if not isinstance(saved, dict):
+            return False
+        settings = saved.pop("settings", {})
+        return (isinstance(settings, dict) and set(settings) <= RUST_FEATURE_SETTINGS
+                and saved == config)
+    except (OSError, ValueError, TypeError):
+        return False
+
 
 def prepare_workspace(state: Path, template: Path, project: Path,
                       python: str | None = None, ruff: str | None = None) -> Path:
@@ -57,8 +76,11 @@ def prepare_workspace(state: Path, template: Path, project: Path,
         try:
             os.link(temporary_path, target)
         except FileExistsError:
-            if target.is_symlink() or target.read_bytes() != payload:
+            if target.is_symlink():
                 raise ValueError(f"Generated workspace was modified: {target}")
+            if target.read_bytes() != payload:
+                if template.parent.name != "rust" or not is_saved_rust_feature_selection(target, config):
+                    raise ValueError(f"Generated workspace was modified: {target}")
     finally:
         temporary_path.unlink(missing_ok=True)
     return target

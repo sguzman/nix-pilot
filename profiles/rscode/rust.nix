@@ -12,6 +12,9 @@ let
       pkgs.vscode-extensions.rust-lang.rust-analyzer
       (common.fromOpenVSX common.locked."ryanluker.vscode-coverage-gutters")
       pkgs.vscode-extensions.vadimcn.vscode-lldb
+      (common.fromOpenVSX common.locked."fill-labs.dependi")
+      (common.fromOpenVSX common.locked."itsyaasir.rust-feature-toggler")
+      (import ../../packages/rust-use-graph.nix { inherit pkgs; })
     ];
     settings = common.settings // workspace.settings // {
       "rust-analyzer.server.path" = "${analyzer}/bin/rust-analyzer";

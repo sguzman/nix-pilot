@@ -90,7 +90,7 @@ let
       --user-data-dir "$TMPDIR/user" --extensions-dir ${extensionDir} \
       --list-extensions > "$TMPDIR/actual"
     jq -r '.[].identifier.id | ascii_downcase' ${extensionDir}/extensions.json | sort > "$TMPDIR/expected"
-    sort "$TMPDIR/actual" > "$TMPDIR/sorted"
+    tr '[:upper:]' '[:lower:]' < "$TMPDIR/actual" | sort > "$TMPDIR/sorted"
     diff -u "$TMPDIR/expected" "$TMPDIR/sorted"
     python3 -m unittest discover -s ${./.} -p "test_trust_project.py"
     python3 -m unittest discover -s ${./.} -p "test_workspace_profiles.py"

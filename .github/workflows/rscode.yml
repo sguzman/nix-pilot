@@ -8,6 +8,7 @@ on:
       - "flake.lock"
       - "packages/**"
       - "profiles/rscode/**"
+      - "scripts/check.sh"
       - ".github/workflows/rscode.yml"
   pull_request:
     paths:
@@ -15,6 +16,7 @@ on:
       - "flake.lock"
       - "packages/**"
       - "profiles/rscode/**"
+      - "scripts/check.sh"
       - ".github/workflows/rscode.yml"
   workflow_dispatch:
 
@@ -24,6 +26,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
+      - name: Verify the build monitor wrapper
+        run: |
+          nix run .#build -- -L
+          ./result/bin/rom --version
       - name: Build and check all language profiles
         run: >-
           nix build --keep-going --no-link -L

@@ -15,7 +15,7 @@ report() {
 resolve() {
   local name=$1 path
   if [[ "$mode" == all ]]; then
-    if ! nom build ".#$name" --out-link "$([[ $name == default ]] && echo result || echo "result-$name")" >&2; then
+    if ! rom build ".#$name" -- --out-link "$([[ $name == default ]] && echo result || echo "result-$name")" >&2; then
       report FAIL "$name (build failed)"; return 1
     fi
   fi
@@ -377,7 +377,7 @@ for name in default rust cpp lean python lisp lua latex graphics nvidia wasm; do
   if ! resolve "$name"; then continue; fi
   bin="${roots[$name]}/bin"
   case "$name" in
-    default) version nom "$bin/nom" --version;;
+    default) version rom "$bin/rom" --version;;
     rust) version rustc "$bin/rustc" --version; version cargo "$bin/cargo" --version; version rustfmt "$bin/rustfmt" --version; version clippy "$bin/cargo-clippy" --version; version rust-analyzer "$bin/rust-analyzer" --version;;
     cpp) for t in gcc g++ clang clang++ llvm-as cmake ninja gdb lldb mold; do version "$t" "$bin/$t" --version; done;;
     wasm) for t in wasmtime wasm-opt wat2wasm wasm-tools wasm-pack; do version "$t" "$bin/$t" --version; done;;
@@ -391,7 +391,7 @@ for name in default rust cpp lean python lisp lua latex graphics nvidia wasm; do
   esac
   if [[ "$mode" == versions || "$selection" == interop ]]; then continue; fi
   case "$name" in
-    default) run_test general "$bin/nom" --version;;
+    default) run_test general "$bin/rom" --version;;
     rust) (rust_test "$bin"); if [[ $? == 0 ]]; then report PASS "Rust compile + Cargo test"; else report FAIL "Rust compile + Cargo test"; fi;;
     cpp) (cpp_test "$bin"); if [[ $? == 0 ]]; then report PASS "GCC + Clang + LLVM + CMake"; else report FAIL "GCC + Clang + LLVM + CMake"; fi;;
     wasm) (wasm_test "$bin"); if [[ $? == 0 ]]; then report PASS "WebAssembly Rust + C/C++ + WASI + validation + execution"; else report FAIL "WebAssembly Rust + C/C++ + WASI + validation + execution"; fi;;

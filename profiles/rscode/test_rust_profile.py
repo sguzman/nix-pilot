@@ -10,6 +10,25 @@ ROOT = Path(__file__).parent / "workspaces/rust/.vscode"
 
 
 class RustProfileTests(unittest.TestCase):
+    def test_feature_toggler_preserves_saved_selection(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            project = root / "project"
+            project.mkdir()
+            generated = prepare_workspace(root / "state", ROOT, project)
+            data = json.loads(generated.read_text())
+            data["settings"] = {
+                "rust-analyzer.cargo.features": ["example"],
+                "rust-analyzer.cargo.noDefaultFeatures": True,
+            }
+            generated.write_text(json.dumps(data))
+            self.assertEqual(prepare_workspace(root / "state", ROOT, project), generated)
+            self.assertEqual(json.loads(generated.read_text()), data)
+            data["tasks"]["tasks"][0]["command"] = "unexpected"
+            generated.write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError, "Generated workspace was modified"):
+                prepare_workspace(root / "state", ROOT, project)
+
     def test_rust_settings_and_tasks(self):
         settings = json.loads((ROOT / "settings.json").read_text())
         self.assertEqual(settings["[rust]"]["editor.defaultFormatter"], "rust-lang.rust-analyzer")

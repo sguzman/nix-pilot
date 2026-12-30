@@ -58,5 +58,17 @@
     "name": "scoper",
     "version": "0.0.13",
     "hash": "sha256-bPnPxDB4beT7+jH5wPhRbjq26dV0ioqcsJlUxVnDfSQ="
+  },
+  "fill-labs.dependi": {
+    "publisher": "fill-labs",
+    "name": "dependi",
+    "version": "1.20.2",
+    "hash": "sha256-fSufGEL7Cww2DyWnAwaNTovnsrYhXJSWn7NrAX7qggY="
+  },
+  "itsyaasir.rust-feature-toggler": {
+    "publisher": "itsyaasir",
+    "name": "rust-feature-toggler",
+    "version": "0.9.1",
+    "hash": "sha256-YOLCZmdBjfvUNDyr6PAkI59icxJvZicNISGtzPJH7uM="
   }
 }

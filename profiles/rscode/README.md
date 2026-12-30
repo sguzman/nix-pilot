@@ -200,6 +200,9 @@ untracked files. If changes are already staged, the normal staged commit applies
 Open a Blood project with `nix run github:sguzman/nix-pilot#rscode-blood -- .`.
 Enter the command-line environment with `nix develop github:sguzman/nix-pilot#blood`.
 The shell provides Blood 0.0.25, Clang, LLVM, LLDB and `blood-project`.
+It also includes Fish, Starship, McFly, mcfly-fzf, fzf, zoxide, fd, eza,
+jq and rom, matching the V development shell. McFly uses fuzzy level 2 and
+Vim key bindings. Run `fish` inside the shell to enter Fish.
 It defaults to generic CPU code generation. Set `BLOOD_CPU` or `BLOOD_CC` to
 override the defaults.
 

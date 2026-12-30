@@ -399,8 +399,13 @@
           shellHook = rustEnvironment.exports;
         };
         blood = mkDevShell {
-          packages = bloodEnvironment.tools ++ (with pkgs; [ fish starship rom ]);
-          shellHook = bloodEnvironment.exports;
+          packages = bloodEnvironment.tools ++ (with pkgs; [
+            jq fish starship mcfly mcfly-fzf fzf zoxide fd eza rom
+          ]);
+          shellHook = bloodEnvironment.exports + ''
+            export MCFLY_FUZZY=2
+            export MCFLY_KEY_SCHEME=vim
+          '';
         };
         python = mkDevShell {
           packages = pythonTools ++ (with pkgs; [ ty git fish starship rom ]);

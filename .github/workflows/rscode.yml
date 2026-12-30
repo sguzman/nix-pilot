@@ -47,6 +47,18 @@ jobs:
           .#checks.x86_64-linux.rscode-ruby
           .#checks.x86_64-linux.rscode-v
 
+      - name: Verify Blood development shell
+        run: |
+          nix develop .#blood --command bash -euc '
+            for tool in blood blood-project fish starship mcfly fzf zoxide fd eza rom jq; do
+              command -v "$tool"
+            done
+            test "$MCFLY_FUZZY" = 2
+            test "$MCFLY_KEY_SCHEME" = vim
+            fish --version
+            blood --version
+          '
+
       - name: Test Rust IDE playground
         run: |
           nix develop .#rust --command bash -euc '

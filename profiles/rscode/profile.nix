@@ -1,20 +1,22 @@
 # Shared isolated RSCode launcher and checks for language profiles.
-{ pkgs, rscode, name, extensions, settings, workspaceDir, runtimeInputs ? [], prepare ? "", extraCheck ? "" }:
+{ pkgs, rscode, nib, name, extensions, settings, workspaceDir ? null, runtimeInputs ? [], prepare ? "", extraCheck ? "" }:
 let
   inherit (pkgs) lib;
+  # Every managed profile gets the Nix client, server and settings.
+  profileExtensions = [ nib.extension ] ++ extensions;
   graphics = import ../../packages/rscode-graphics.nix { inherit pkgs; };
   fonts = import ../../packages/rscode-fonts.nix { inherit pkgs; };
   extensionDir = pkgs.runCommand "rscode-${name}-extensions" { } ''
     mkdir -p "$out"
     ${lib.concatMapStringsSep "\n" (extension: ''
       ln -s "${extension}/share/vscode/extensions/${extension.vscodeExtUniqueId}" "$out/${extension.vscodeExtUniqueId}"
-    '') extensions}
-    cp ${pkgs.writeText "rscode-${name}-extensions.json" (pkgs.vscode-utils.toExtensionJson extensions)} "$out/extensions.json"
+    '') profileExtensions}
+    cp ${pkgs.writeText "rscode-${name}-extensions.json" (pkgs.vscode-utils.toExtensionJson profileExtensions)} "$out/extensions.json"
   '';
-  settingsFile = pkgs.writeText "rscode-${name}-settings.json" (builtins.toJSON settings);
+  settingsFile = pkgs.writeText "rscode-${name}-settings.json" (builtins.toJSON (settings // nib.settings));
   launcher = pkgs.writeShellApplication {
     name = "rscode-${name}";
-    runtimeInputs = [ pkgs.coreutils pkgs.jq pkgs.util-linux pkgs.python3 pkgs.fontconfig ] ++ runtimeInputs;
+    runtimeInputs = [ pkgs.coreutils pkgs.jq pkgs.util-linux pkgs.python3 pkgs.fontconfig nib.server ] ++ runtimeInputs;
     text = ''
       export FONTCONFIG_FILE=${fonts.config}
       if [[ "$#" -eq 0 ]]; then set -- .; fi
@@ -37,10 +39,12 @@ let
       remove_legacy_tasks "$state/User/tasks.json" "${name}"
       ${pkgs.python3}/bin/python3 ${./trust_project.py} "$state" ${rscode.version} "$@"
       ${prepare}
-      if [[ "$#" -eq 1 && -d "$1" ]]; then
-        workspace_path="$(${pkgs.python3}/bin/python3 ${./prepare_workspace.py} "$state" ${workspaceDir} "$1")"
-        set -- "$workspace_path"
-      fi
+      ${lib.optionalString (workspaceDir != null) ''
+        if [[ "$#" -eq 1 && -d "$1" ]]; then
+          workspace_path="$(${pkgs.python3}/bin/python3 ${./prepare_workspace.py} "$state" ${workspaceDir} "$1")"
+          set -- "$workspace_path"
+        fi
+      ''}
       exec > >(${pkgs.coreutils}/bin/tee -a "$state/launcher.log") 2>&1
       echo "Starting RSCode ${name} profile at $state"
       # shellcheck disable=SC1091
@@ -72,16 +76,19 @@ let
       esac
     '';
   };
-  count = builtins.length extensions;
+  count = builtins.length profileExtensions;
   check = pkgs.runCommand "rscode-${name}-check" {
     nativeBuildInputs = [ pkgs.jq pkgs.diffutils pkgs.python3 ];
   } ''
+    test -x ${nib.server}/bin/nib
+    jq -e '."nib.server.path" == "${nib.server}/bin/nib"' ${settingsFile}
+    jq -e '[.[].identifier.id | ascii_downcase] | index("manic-systems.nib") != null' ${extensionDir}/extensions.json
     test -x ${rscode}/bin/rscode
     test -x ${launcher}/bin/rscode-${name}
     jq -e 'length == ${toString count} and ([.[].identifier.id | ascii_downcase] | unique | length == ${toString count})' ${extensionDir}/extensions.json
     ${lib.concatMapStringsSep "\n" (extension: ''
       test -f "${extensionDir}/${extension.vscodeExtUniqueId}/package.json"
-    '') extensions}
+    '') profileExtensions}
     jq -e '."git.confirmSync" == false and ."git.enableSmartCommit" == true and ."git.smartCommitChanges" == "all"' ${settingsFile}
     ${extraCheck}
     mkdir -p "$TMPDIR/home"

@@ -1,4 +1,4 @@
-{ pkgs, nib }:
+{ pkgs }:
 let
   inherit (pkgs) lib;
   locked = builtins.fromJSON (builtins.readFile ./open-vsx.json);
@@ -31,7 +31,6 @@ in {
     ext.kamadorueda.alejandra
     (fromOpenVSX locked."formulahendry.code-runner")
     (fromOpenVSX locked."bbenoist.nix")
-    nib.extension
     ext.vscode-icons-team.vscode-icons
     (fromOpenVSX locked."tamasfe.even-better-toml")
     (fromOpenVSX locked."eamodio.gitlens")
@@ -40,7 +39,7 @@ in {
     (fromOpenVSX locked."oderwat.indent-rainbow")
     (fromOpenVSX locked."gruntfuggly.scoper")
   ];
-  settings = nib.settings // {
+  settings = {
     "workbench.iconTheme" = "vscode-icons";
     "editor.minimap.enabled" = false;
     "editor.fontFamily" = "'RSCode Editor Mono', 'Monaspace Krypton', monospace";

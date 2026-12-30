@@ -92,7 +92,7 @@ Run `nix build .#checks.x86_64-linux.rscode-fonts -L` to verify font discovery a
 
 ## Nix language server
 
-All four profiles use the upstream **manic-systems.nib** VS Code client with
+Every managed RSCode profile uses the upstream **manic-systems.nib** VS Code client with
 `nib lsp`. The Nix syntax extension remains installed for highlighting.
 Nib's inlay hints are enabled for Nix files. Alejandra remains the default
 formatter, and Nib fixes can be invoked through the editor's code actions.
@@ -107,6 +107,9 @@ and breaking changes. Evaluation-assisted features require Nix 2.35+ or Lix
 and Nixpkgs 26.11+. Set `NIB_EVAL=0` to disable evaluation queries when needed.
 See [Nib's configuration](https://github.com/manic-systems/nib/blob/main/docs/configuration.md)
 for rules and hints.
+
+Run `nix run .#rscode` or `nix run .#rscode-nix -- .` for the general-purpose
+RSCode profile. All development shells also put `nib` on PATH.
 
 Run `nix develop .#nix` for the Nib command-line environment, or
 `nix run .#nib -- check .` from the checkout. Run

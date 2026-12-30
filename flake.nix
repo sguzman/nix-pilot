@@ -249,6 +249,7 @@
       rscodeGraphics = import ./packages/rscode-graphics.nix { inherit pkgs; };
       rscodeFonts = import ./packages/rscode-fonts.nix { inherit pkgs; };
       rustEditor = import ./profiles/rscode/rust.nix { inherit pkgs rscode nib rust llvm rustTools; };
+      nixEditor = import ./profiles/rscode/nix.nix { inherit pkgs rscode nib; };
       pythonEditor = import ./profiles/rscode/python.nix { inherit pkgs rscode nib; };
       rubyEditor = import ./profiles/rscode/ruby.nix { inherit pkgs rscode nib; };
       vls = import ./packages/vls.nix { inherit pkgs; };
@@ -267,6 +268,11 @@
         nvidia = nvidiaTools;
         wasm = wasmTools;
       };
+
+      # Nib is available in every development shell, including the default.
+      mkDevShell = args: pkgs.mkShell (args // {
+        packages = (args.packages or []) ++ [ nib.server ];
+      });
 
       mkBundle = name: paths: pkgs.buildEnv {
         name = if name == "default" then "nix-pilot-bundle" else "nix-pilot-${name}";
@@ -303,6 +309,7 @@
       packages = pkgs.lib.mapAttrs mkBundle bundles // {
         inherit rscode;
         nib = nib.server;
+        rscode-nix = nixEditor.launcher;
         rscode-rust = rustEditor.launcher;
         rscode-python = pythonEditor.launcher;
         rscode-ruby = rubyEditor.launcher;
@@ -313,6 +320,7 @@
         nib = nib.check;
         rscode-graphics = rscodeGraphics.check;
         rscode-fonts = rscodeFonts.check;
+        rscode-nix = nixEditor.check;
         rscode-rust = rustEditor.check;
         rscode-python = pythonEditor.check;
         rscode-ruby = rubyEditor.check;
@@ -320,6 +328,14 @@
       };
       apps = (pkgs.lib.mapAttrs (name: _: mkApp name) bundles) // {
         build = mkApp "default";
+        rscode = {
+          type = "app";
+          program = "${nixEditor.launcher}/bin/rscode-nix";
+        };
+        rscode-nix = {
+          type = "app";
+          program = "${nixEditor.launcher}/bin/rscode-nix";
+        };
         rscode-rust = {
           type = "app";
           program = "${rustEditor.launcher}/bin/rscode-rust";
@@ -355,23 +371,23 @@
           program = "${mathlibApp}/bin/nix-pilot-mathlib";
         };
       };
-      devShells = (pkgs.lib.mapAttrs (_: packages: pkgs.mkShell {
+      devShells = (pkgs.lib.mapAttrs (_: packages: mkDevShell {
         inherit packages;
       }) bundles) // {
-        nix = pkgs.mkShell {
-          packages = [ nib.server pkgs.alejandra pkgs.rom ];
+        nix = mkDevShell {
+          packages = [ pkgs.alejandra pkgs.rom ];
         };
-        rust = pkgs.mkShell {
+        rust = mkDevShell {
           packages = rustTools ++ rustEnvironment.tools ++ (with pkgs; [ fish starship rom ]);
           buildInputs = rustEnvironment.libraries;
           shellHook = rustEnvironment.exports;
         };
-        python = pkgs.mkShell {
+        python = mkDevShell {
           packages = pythonTools ++ (with pkgs; [ ty git fish starship rom ]);
           UV_PYTHON = "${pkgs.python314}/bin/python3.14";
           UV_PYTHON_DOWNLOADS = "never";
         };
-        ruby = pkgs.mkShell {
+        ruby = mkDevShell {
           packages = with pkgs; [ ruby bundler bundix pkg-config gcc gnumake git fish starship rom ];
           buildInputs = with pkgs; [ openssl zlib libyaml libffi readline sqlite ];
           shellHook = ''
@@ -381,9 +397,9 @@
             mkdir -p "$GEM_HOME"
           '';
         };
-        v = pkgs.mkShell {
+        v = mkDevShell {
           packages = with pkgs; [
-            vlang vls gcc gdb pkg-config nib.server alejandra (taplo.override { withLsp = true; })
+            vlang vls gcc gdb pkg-config alejandra (taplo.override { withLsp = true; })
             jq git fish starship mcfly mcfly-fzf fzf zoxide fd eza rom
           ];
           shellHook = ''

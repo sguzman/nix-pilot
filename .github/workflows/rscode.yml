@@ -38,6 +38,7 @@ jobs:
           .#checks.x86_64-linux.nib
           .#checks.x86_64-linux.rscode-fonts
           .#checks.x86_64-linux.rscode-graphics
+          .#checks.x86_64-linux.rscode-nix
           .#checks.x86_64-linux.rscode-rust
           .#checks.x86_64-linux.rscode-python
           .#checks.x86_64-linux.rscode-ruby

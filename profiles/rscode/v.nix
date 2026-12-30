@@ -1,9 +1,9 @@
 { pkgs, rscode, nib, vls }:
 let
-  common = import ./common.nix { inherit pkgs nib; };
+  common = import ./common.nix { inherit pkgs; };
   workspace = import ./workspace.nix { inherit pkgs; name = "v"; };
   profile = import ./profile.nix {
-    inherit pkgs rscode;
+    inherit pkgs rscode nib;
     name = "v";
     extensions = common.extensions ++ [
       pkgs.vscode-extensions.vlanguage.vscode-vlang
@@ -26,7 +26,7 @@ let
       };
     };
     workspaceDir = workspace.directory;
-    runtimeInputs = (with pkgs; [ vlang vls gcc gdb pkg-config git alejandra common.taplo ]) ++ [ nib.server ];
+    runtimeInputs = with pkgs; [ vlang vls gcc gdb pkg-config git alejandra common.taplo ];
     extraCheck = ''
       ${workspace.checkExtensions profile.extensionDir}
       jq -e '[.[].identifier.id | ascii_downcase] | index("vlanguage.vscode-vlang") != null and index("vadimcn.vscode-lldb") != null' ${profile.extensionDir}/extensions.json

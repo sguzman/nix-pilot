@@ -172,6 +172,9 @@ let
   };
   check = pkgs.runCommand "rscode-python-check" { nativeBuildInputs = [ pkgs.jq pkgs.diffutils pkgs.python314 ]; } ''
     ${workspace.checkExtensions extensionDir}
+    test -x ${nib.server}/bin/nib
+    jq -e '."nib.server.path" == "${nib.server}/bin/nib"' ${settings}
+    jq -e '[.[].identifier.id | ascii_downcase] | index("manic-systems.nib") != null' ${extensionDir}/extensions.json
     test -x ${rscode}/bin/rscode
     test -x ${launcher}/bin/rscode-python
     jq -e 'length == 15 and ([.[].identifier.id | ascii_downcase] | unique | length == 15)' ${extensionDir}/extensions.json

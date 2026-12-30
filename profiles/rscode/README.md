@@ -185,3 +185,18 @@ language-server diagnostics inline. Some GitLens features require a paid plan.
 The profile disables confirmation before Git Sync and enables Smart Commit.
 When nothing is staged, committing automatically stages all changes, including
 untracked files. If changes are already staged, the normal staged commit applies.
+
+## Blood
+
+Open a Blood project with `nix run github:sguzman/nix-pilot#rscode-blood -- .`.
+Use `nix develop github:sguzman/nix-pilot#blood` for the command-line tools.
+
+The profile pins Blood 0.0.25 and includes the upstream TextMate grammar,
+diagnostics, hover and go-to-definition via `blood lsp`, and CodeLLDB.
+The local extension is under `profiles/rscode/blood-extension/` and includes
+the upstream MIT license. Open a source file in a package's `src/` directory
+to run, check, test, lint, build or debug it using the workspace tasks and F5.
+The compiler is pre-alpha and its syntax can change between releases.
+
+Build the profile and exercise its compiler smoke fixture with
+`nix build .#checks.x86_64-linux.rscode-blood -L` from a nix-pilot checkout.

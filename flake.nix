@@ -250,6 +250,14 @@
       rscodeFonts = import ./packages/rscode-fonts.nix { inherit pkgs; };
       rustEditor = import ./profiles/rscode/rust.nix { inherit pkgs rscode nib rust llvm rustTools; };
       nixEditor = import ./profiles/rscode/nix.nix { inherit pkgs rscode nib; };
+      blood = pkgs.callPackage ./packages/blood.nix { };
+      bloodProject = pkgs.writeShellApplication {
+        name = "blood-project";
+        runtimeInputs = [ pkgs.python3 blood ];
+        text = ''exec python3 ${./profiles/rscode/blood-project.py} "$@"'';
+      };
+      bloodTools = [ blood bloodProject ];
+      bloodEditor = import ./profiles/rscode/blood.nix { inherit pkgs rscode nib blood bloodProject; };
       pythonEditor = import ./profiles/rscode/python.nix { inherit pkgs rscode nib; };
       rubyEditor = import ./profiles/rscode/ruby.nix { inherit pkgs rscode nib; };
       vls = import ./packages/vls.nix { inherit pkgs; };
@@ -260,6 +268,7 @@
         rust = rustTools;
         cpp = cppTools;
         lean = leanTools;
+        blood = bloodTools;
         python = pythonTools;
         lisp = lispTools;
         lua = luaTools;
@@ -311,6 +320,7 @@
         nib = nib.server;
         rscode-nix = nixEditor.launcher;
         rscode-rust = rustEditor.launcher;
+        rscode-blood = bloodEditor.launcher;
         rscode-python = pythonEditor.launcher;
         rscode-ruby = rubyEditor.launcher;
         rscode-v = vEditor.launcher;
@@ -322,6 +332,7 @@
         rscode-fonts = rscodeFonts.check;
         rscode-nix = nixEditor.check;
         rscode-rust = rustEditor.check;
+        rscode-blood = bloodEditor.check;
         rscode-python = pythonEditor.check;
         rscode-ruby = rubyEditor.check;
         rscode-v = vEditor.check;
@@ -339,6 +350,10 @@
         rscode-rust = {
           type = "app";
           program = "${rustEditor.launcher}/bin/rscode-rust";
+        };
+        rscode-blood = {
+          type = "app";
+          program = "${bloodEditor.launcher}/bin/rscode-blood";
         };
         rscode-python = {
           type = "app";
@@ -381,6 +396,10 @@
           packages = rustTools ++ rustEnvironment.tools ++ (with pkgs; [ fish starship rom ]);
           buildInputs = rustEnvironment.libraries;
           shellHook = rustEnvironment.exports;
+        };
+        blood = mkDevShell {
+          packages = bloodTools ++ (with pkgs; [ git fish starship rom ]);
+          BLOOD_CPU = "generic";
         };
         python = mkDevShell {
           packages = pythonTools ++ (with pkgs; [ ty git fish starship rom ]);

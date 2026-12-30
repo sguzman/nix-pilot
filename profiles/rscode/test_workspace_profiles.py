@@ -8,7 +8,7 @@ ROOT = Path(__file__).parent / "workspaces"
 
 class WorkspaceProfilesTest(unittest.TestCase):
     def test_profiles(self):
-        for language in ("python", "ruby", "v", "rust"):
+        for language in ("python", "ruby", "v", "rust", "blood"):
             with self.subTest(language=language):
                 directory = ROOT / language / ".vscode"
 

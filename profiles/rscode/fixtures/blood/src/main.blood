@@ -1,0 +1,12 @@
+namespace smoke
+
+pub fn twice(n: u64) -> u64 { n * 2 }
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let result = twice(21)
+    std.sys.Stdio.write_out("$result\n")?
+}
+
+test "doubles" {
+    assert twice(21) == 42
+}

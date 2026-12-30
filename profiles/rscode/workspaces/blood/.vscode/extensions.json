@@ -1,0 +1,6 @@
+{
+  "recommendations": [
+    "local-tools.blood-support",
+    "vadimcn.vscode-lldb"
+  ]
+}

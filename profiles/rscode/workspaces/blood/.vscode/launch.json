@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug current Blood package",
+      "type": "lldb",
+      "request": "launch",
+      "program": "${fileDirname}/../build/main",
+      "cwd": "${fileDirname}/..",
+      "preLaunchTask": "Build current Blood package"
+    }
+  ]
+}

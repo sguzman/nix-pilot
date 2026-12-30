@@ -1,6 +1,6 @@
-{ pkgs, rscode }:
+{ pkgs, rscode, nib }:
 let
-  common = import ./common.nix { inherit pkgs; };
+  common = import ./common.nix { inherit pkgs nib; };
   workspace = import ./workspace.nix { inherit pkgs; name = "ruby"; };
   inherit (pkgs) lib;
   nativeLibs = with pkgs; [ openssl zlib libyaml libffi readline sqlite ];
@@ -17,7 +17,7 @@ let
     extensions = common.extensions ++ [ pkgs.vscode-extensions.shopify.ruby-lsp ];
     settings = common.settings // workspace.settings;
     workspaceDir = workspace.directory;
-    runtimeInputs = (with pkgs; [ ruby bundler bundix pkg-config gcc gnumake git alejandra nixd common.taplo ]) ++ nativeLibs;
+    runtimeInputs = (with pkgs; [ ruby bundler bundix pkg-config gcc gnumake git alejandra nib.server common.taplo ]) ++ nativeLibs;
     # Match the existing Ruby playground's project-local bundle workflow.
     prepare = ''
       # Supply the compiler and pkg-config paths that a Nix dev shell provides.

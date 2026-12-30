@@ -1,4 +1,4 @@
-{ pkgs }:
+{ pkgs, nib }:
 let
   inherit (pkgs) lib;
   locked = builtins.fromJSON (builtins.readFile ./open-vsx.json);
@@ -31,7 +31,7 @@ in {
     ext.kamadorueda.alejandra
     (fromOpenVSX locked."formulahendry.code-runner")
     (fromOpenVSX locked."bbenoist.nix")
-    (fromOpenVSX locked."jnoortheen.nix-ide")
+    nib.extension
     ext.vscode-icons-team.vscode-icons
     (fromOpenVSX locked."tamasfe.even-better-toml")
     (fromOpenVSX locked."eamodio.gitlens")
@@ -40,7 +40,7 @@ in {
     (fromOpenVSX locked."oderwat.indent-rainbow")
     (fromOpenVSX locked."gruntfuggly.scoper")
   ];
-  settings = {
+  settings = nib.settings // {
     "workbench.iconTheme" = "vscode-icons";
     "editor.minimap.enabled" = false;
     "editor.fontFamily" = "'RSCode Editor Mono', 'Monaspace Krypton', monospace";
@@ -76,8 +76,6 @@ in {
       "editor.defaultFormatter" = "tamasfe.even-better-toml";
       "editor.formatOnSave" = true;
     };
-    "nix.enableLanguageServer" = true;
-    "nix.serverPath" = "${pkgs.nixd}/bin/nixd";
     "alejandra.program" = "${pkgs.alejandra}/bin/alejandra";
     "terminal.integrated.profiles.linux" = {
       "Nix Bash" = {

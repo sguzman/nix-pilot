@@ -1,5 +1,5 @@
 # RSCode Python profile. Other profiles can reuse the launcher and extension set.
-{ pkgs, rscode }:
+{ pkgs, rscode, nib }:
 let
   inherit (pkgs) lib;
   workspace = import ./workspace.nix { inherit pkgs; name = "python"; };
@@ -38,7 +38,7 @@ let
     ext.kamadorueda.alejandra
     (fromOpenVSX locked."formulahendry.code-runner")
     (fromOpenVSX locked."bbenoist.nix")
-    (fromOpenVSX locked."jnoortheen.nix-ide")
+    nib.extension
     ext.ms-python.python
     ext.ms-python.debugpy
     ext.ms-python.vscode-python-envs
@@ -75,8 +75,6 @@ let
     "python.languageServer" = "None";
     "python.testing.pytestEnabled" = true;
     "python.testing.unittestEnabled" = false;
-    "nix.enableLanguageServer" = true;
-    "nix.serverPath" = "${pkgs.nixd}/bin/nixd";
     "alejandra.program" = "${pkgs.alejandra}/bin/alejandra";
     "[python]" = {
       "editor.defaultFormatter" = "charliermarsh.ruff";
@@ -86,13 +84,13 @@ let
         "source.organizeImports.ruff" = "explicit";
       };
     };
-  } // workspace.settings // {
+  } // nib.settings // workspace.settings // {
     "python.defaultInterpreterPath" = "${pkgs.python314}/bin/python3.14";
     "ruff.path" = [ "${pkgs.ruff}/bin/ruff" ];
   }));
   launcher = pkgs.writeShellApplication {
     name = "rscode-python";
-    runtimeInputs = [ pkgs.coreutils pkgs.jq pkgs.util-linux pkgs.python314 testTools pkgs.uv pkgs.ruff pkgs.ty taplo pkgs.alejandra pkgs.nixd pkgs.git ];
+    runtimeInputs = [ pkgs.coreutils pkgs.jq pkgs.util-linux pkgs.python314 testTools pkgs.uv pkgs.ruff pkgs.ty taplo pkgs.alejandra nib.server pkgs.git ];
     text = ''
       if [[ "$#" -eq 0 ]]; then set -- .; fi
       state="''${XDG_STATE_HOME:-$HOME/.local/state}/rscode/python"

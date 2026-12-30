@@ -74,7 +74,7 @@ when the extension API exposes tab groups, with a recent-editor fallback.
 Close existing Python-profile windows before launching the rebuilt profile.
 A separate VSIX installation is unnecessary.
 
-Ruff formats Python on save and applies Ruff fixes and import organization on explicit saves. The Microsoft Python language server is disabled so the ty extension can provide language services. The launcher supplies Python, uv, Ruff, ty, Taplo, pytest, pytest-cov, coverage, Alejandra and nixd on PATH. Project virtual environments can still be selected in the editor.
+Ruff formats Python on save and applies Ruff fixes and import organization on explicit saves. The Microsoft Python language server is disabled so the ty extension can provide language services. The launcher supplies Python, uv, Ruff, ty, Taplo, pytest, pytest-cov, coverage, Alejandra and Nib on PATH. Project virtual environments can still be selected in the editor.
 
 ## Verify
 
@@ -89,6 +89,30 @@ All language profiles include Rainbow CSV, Indent Rainbow and Scoper. Bracket gu
 The editor and terminal use Monaspace Krypton Bold for ordinary text and ExtraBold for bold text. RSCode's syntax renderer requests weights 400 and 700, so the Nix build remaps those two original faces into a family named `RSCode Editor Mono`. The original outlines are preserved. The remapped family is isolated to the launcher through Fontconfig and includes the upstream OFL license. The font is available on Linux through the launcher without a separate installation.
 
 Run `nix build .#checks.x86_64-linux.rscode-fonts -L` to verify font discovery and weight selection. Extension loading and the visual appearance still need desktop QA.
+
+## Nix language server
+
+All four profiles use the upstream **manic-systems.nib** VS Code client with
+`nib lsp`. The Nix syntax extension remains installed for highlighting.
+Nib's inlay hints are enabled for Nix files. Alejandra remains the default
+formatter, and Nib fixes can be invoked through the editor's code actions.
+
+Nib is pinned as a source-only flake input in `flake.lock`. Its server is built
+using upstream's Nix package expression, and its VS Code client is bundled
+from the same source with the runtime dependencies pinned by the upstream
+npm lockfile. No marketplace installation is required.
+
+Upstream describes Nib as early development and warns about false positives
+and breaking changes. Evaluation-assisted features require Nix 2.35+ or Lix
+and Nixpkgs 26.11+. Set `NIB_EVAL=0` to disable evaluation queries when needed.
+See [Nib's configuration](https://github.com/manic-systems/nib/blob/main/docs/configuration.md)
+for rules and hints.
+
+Run `nix develop .#nix` for the Nib command-line environment, or
+`nix run .#nib -- check .` from the checkout. Run
+`nix build .#checks.x86_64-linux.nib -L` to verify the server, client bundle,
+and LSP initialization. Desktop activation and visual appearance still need
+a live RSCode session.
 
 ## Graphics on Linux
 

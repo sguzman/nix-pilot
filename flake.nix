@@ -2,8 +2,12 @@
   description = "nix-pilot: Local package cache and toolsets";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/release-26.11";
+  inputs.nib-src = {
+    url = "github:manic-systems/nib";
+    flake = false;
+  };
 
-  outputs = { nixpkgs, ... }:
+  outputs = { nixpkgs, nib-src, ... }:
     let
       # Add a target here after checking package availability and platform-specific bundles.
       supportedSystems = [ "x86_64-linux" ];
@@ -240,14 +244,15 @@
         '')
       ];
 
+      nib = import ./packages/nib.nix { inherit pkgs; source = nib-src; };
       rscode = import ./packages/rscode.nix { inherit pkgs; };
       rscodeGraphics = import ./packages/rscode-graphics.nix { inherit pkgs; };
       rscodeFonts = import ./packages/rscode-fonts.nix { inherit pkgs; };
-      rustEditor = import ./profiles/rscode/rust.nix { inherit pkgs rscode rust llvm rustTools; };
-      pythonEditor = import ./profiles/rscode/python.nix { inherit pkgs rscode; };
-      rubyEditor = import ./profiles/rscode/ruby.nix { inherit pkgs rscode; };
+      rustEditor = import ./profiles/rscode/rust.nix { inherit pkgs rscode nib rust llvm rustTools; };
+      pythonEditor = import ./profiles/rscode/python.nix { inherit pkgs rscode nib; };
+      rubyEditor = import ./profiles/rscode/ruby.nix { inherit pkgs rscode nib; };
       vls = import ./packages/vls.nix { inherit pkgs; };
-      vEditor = import ./profiles/rscode/v.nix { inherit pkgs rscode vls; };
+      vEditor = import ./profiles/rscode/v.nix { inherit pkgs rscode nib vls; };
 
       bundles = {
         default = generalTools;
@@ -297,6 +302,7 @@
     in {
       packages = pkgs.lib.mapAttrs mkBundle bundles // {
         inherit rscode;
+        nib = nib.server;
         rscode-rust = rustEditor.launcher;
         rscode-python = pythonEditor.launcher;
         rscode-ruby = rubyEditor.launcher;
@@ -304,6 +310,7 @@
         inherit vls;
       };
       checks = {
+        nib = nib.check;
         rscode-graphics = rscodeGraphics.check;
         rscode-fonts = rscodeFonts.check;
         rscode-rust = rustEditor.check;
@@ -351,6 +358,9 @@
       devShells = (pkgs.lib.mapAttrs (_: packages: pkgs.mkShell {
         inherit packages;
       }) bundles) // {
+        nix = pkgs.mkShell {
+          packages = [ nib.server pkgs.alejandra pkgs.rom ];
+        };
         rust = pkgs.mkShell {
           packages = rustTools ++ rustEnvironment.tools ++ (with pkgs; [ fish starship rom ]);
           buildInputs = rustEnvironment.libraries;
@@ -373,7 +383,7 @@
         };
         v = pkgs.mkShell {
           packages = with pkgs; [
-            vlang vls gcc gdb pkg-config nixd alejandra (taplo.override { withLsp = true; })
+            vlang vls gcc gdb pkg-config nib.server alejandra (taplo.override { withLsp = true; })
             jq git fish starship mcfly mcfly-fzf fzf zoxide fd eza rom
           ];
           shellHook = ''

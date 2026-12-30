@@ -11,12 +11,6 @@
     "version": "1.0.1",
     "hash": "sha256-KaEd0ek/PtRQQ/jjiXO+sZ0hFqZAhFUE/gbN/NZwQoE="
   },
-  "jnoortheen.nix-ide": {
-    "publisher": "jnoortheen",
-    "name": "nix-ide",
-    "version": "0.5.13",
-    "hash": "sha256-5Jp4slwIFUmbusTZlOw8tDXLEznkVXS7bzZxmRoitY0="
-  },
   "tamasfe.even-better-toml": {
     "publisher": "tamasfe",
     "name": "even-better-toml",

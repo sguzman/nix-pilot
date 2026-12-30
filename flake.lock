@@ -1,5 +1,21 @@
 {
   "nodes": {
+    "nib-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798569778,
+        "narHash": "sha256-DGjKdBecDTS30nb7tbRZsNtIOZSAi0E75ICd7hSbJvk=",
+        "owner": "manic-systems",
+        "repo": "nib",
+        "rev": "40ff5aa02bc99da986bdfddbb3b9435e524523cf",
+        "type": "github"
+      },
+      "original": {
+        "owner": "manic-systems",
+        "repo": "nib",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1796009367,
@@ -18,6 +34,7 @@
     },
     "root": {
       "inputs": {
+        "nib-src": "nib-src",
         "nixpkgs": "nixpkgs"
       }
     }

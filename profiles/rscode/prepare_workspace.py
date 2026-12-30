@@ -28,7 +28,8 @@ def is_saved_rust_feature_selection(target: Path, config: dict) -> bool:
 
 
 def prepare_workspace(state: Path, template: Path, project: Path,
-                      python: str | None = None, ruff: str | None = None) -> Path:
+                      python: str | None = None, ruff: str | None = None,
+                      cargo: str | None = None) -> Path:
     project = project.resolve(strict=True)
     if not project.is_dir():
         raise ValueError(f"Not a project directory: {project}")
@@ -60,6 +61,10 @@ def prepare_workspace(state: Path, template: Path, project: Path,
     for key, filename in (("tasks", "tasks.json"), ("launch", "launch.json")):
         if not (project / ".vscode" / filename).is_file():
             config[key] = replace_paths(json.loads((template / filename).read_text()))
+            if cargo and key == "tasks":
+                for task in config[key].get("tasks", []):
+                    if task.get("type") == "process" and task.get("command") == "cargo":
+                        task["command"] = cargo
     if len(config) == 1:
         return project
 
@@ -90,11 +95,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--python")
     parser.add_argument("--ruff")
+    parser.add_argument("--cargo")
     parser.add_argument("state", type=Path)
     parser.add_argument("template", type=Path)
     parser.add_argument("project", type=Path)
     args = parser.parse_args()
     try:
-        print(prepare_workspace(args.state, args.template, args.project, args.python, args.ruff))
+        print(prepare_workspace(args.state, args.template, args.project, args.python, args.ruff, args.cargo))
     except (OSError, ValueError, TypeError) as error:
         sys.exit(f"Could not prepare RSCode workspace: {error}")

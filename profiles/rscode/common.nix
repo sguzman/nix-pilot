@@ -24,10 +24,10 @@ let
     cp ${./shortcuts/extension.js} "$target/extension.js"
   '';
   ext = pkgs.vscode-extensions;
-  nixBashProfiles = {
-    "Nix Bash" = {
-      path = "${pkgs.bashInteractive}/bin/bash";
-      args = [ "--noprofile" "--norc" ];
+  nixFishProfiles = {
+    "Nix Fish" = {
+      path = "${pkgs.fish}/bin/fish";
+      args = [];
     };
   };
 in {
@@ -82,10 +82,10 @@ in {
       "editor.formatOnSave" = true;
     };
     "alejandra.program" = "${pkgs.alejandra}/bin/alejandra";
-    "terminal.integrated.profiles.linux" = nixBashProfiles;
-    "terminal.integrated.defaultProfile.linux" = "Nix Bash";
+    "terminal.integrated.profiles.linux" = nixFishProfiles;
+    "terminal.integrated.defaultProfile.linux" = "Nix Fish";
     # RSCode 1.151 uses the osx profile keys on Unix, including Linux.
-    "terminal.integrated.profiles.osx" = nixBashProfiles;
-    "terminal.integrated.defaultProfile.osx" = "Nix Bash";
+    "terminal.integrated.profiles.osx" = nixFishProfiles;
+    "terminal.integrated.defaultProfile.osx" = "Nix Fish";
   };
 }

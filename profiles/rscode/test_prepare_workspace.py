@@ -47,6 +47,19 @@ class PrepareWorkspaceTests(unittest.TestCase):
             (vscode / "launch.json").write_text("// project launch")
             self.assertEqual(prepare_workspace(root / "state", template, project), project.resolve())
 
+    def test_rust_tasks_use_explicit_cargo(self):
+        template = Path(__file__).parent / "workspaces/rust/.vscode"
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            project = root / "project"
+            project.mkdir()
+            cargo = "/nix/store/example/bin/cargo"
+            workspace = prepare_workspace(root / "state", template, project, cargo=cargo)
+            tasks = json.loads(workspace.read_text())["tasks"]["tasks"]
+            self.assertTrue(tasks)
+            self.assertTrue(all(task["command"] == cargo for task in tasks))
+            self.assertFalse((project / ".vscode").exists())
+
     def test_python_uses_project_venv_or_nix_tools(self):
         template = Path(__file__).parent / "workspaces/python/.vscode"
         with tempfile.TemporaryDirectory() as temp:

@@ -5,6 +5,8 @@ set -euo pipefail
 exports_file="${1:?expected generated environment exports}"
 runner_variable="${2:?expected native runner variable name}"
 fixture="${3:?expected Rust fixture}"
+cargo_wrapper="${4:?expected Nix cargo wrapper}"
+fish_shell="${5:?expected Nix Fish wrapper}"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
@@ -24,6 +26,16 @@ chmod +x "$HOME/.local/share/mbx/bin/cargo"
 export PATH="$HOME/.local/share/mbx/bin:$PATH"
 cp -R "$fixture/." "$work/project/"
 chmod -R u+w "$work/project"
+
+# Test the actual editor entry points before sanitizing the parent environment.
+mkdir -p "$HOME/.config/fish"
+printf 'echo HOST_FISH_CONFIG_LOADED >&2\n' > "$HOME/.config/fish/config.fish"
+export CARGO_NET_OFFLINE=true
+cd "$work/project"
+output="$("$cargo_wrapper" run --offline 2>&1)"
+[[ "$output" == *'The answer is 42'* && "$output" != *mbx* ]]
+output="$("$fish_shell" -c 'command -s cargo; cargo run --offline' 2>&1)"
+[[ "$output" == *'The answer is 42'* && "$output" == *'/bin/cargo'* && "$output" != *mbx* && "$output" != *HOST_FISH_CONFIG_LOADED* ]]
 
 # shellcheck disable=SC1090
 source "$exports_file"

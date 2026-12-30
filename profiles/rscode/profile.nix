@@ -1,5 +1,5 @@
 # Shared isolated RSCode launcher and checks for language profiles.
-{ pkgs, rscode, nib, name, extensions, settings, workspaceDir ? null, runtimeInputs ? [], prepare ? "", extraCheck ? "" }:
+{ pkgs, rscode, nib, name, extensions, settings, workspaceDir ? null, workspaceCargo ? null, isolateInstance ? false, runtimeInputs ? [], prepare ? "", extraCheck ? "" }:
 let
   inherit (pkgs) lib;
   # Every managed profile gets the Nix client, server and settings.
@@ -23,7 +23,13 @@ let
       state="''${XDG_STATE_HOME:-$HOME/.local/state}/rscode/${name}"
       mkdir -p "$state/User"
       state="$(realpath "$state")"
-      target="$state/User/settings.json"
+      user_data="$state"
+      ${lib.optionalString isolateInstance ''
+        # A running editor otherwise reuses the old process environment.
+        user_data="$state/instances/${builtins.hashString "sha256" (toString settingsFile + toString extensionDir + prepare)}"
+      ''}
+      mkdir -p "$user_data/User"
+      target="$user_data/User/settings.json"
       if [[ -L "$target" ]]; then
         case "$(readlink "$target")" in
           /nix/store/*) ;;
@@ -36,12 +42,12 @@ let
       ln -sfnT ${settingsFile} "$target"
       # shellcheck disable=SC1091
       source ${./link-user-file.sh}
-      remove_legacy_tasks "$state/User/tasks.json" "${name}"
-      ${pkgs.python3}/bin/python3 ${./trust_project.py} "$state" ${rscode.version} "$@"
+      remove_legacy_tasks "$user_data/User/tasks.json" "${name}"
+      ${pkgs.python3}/bin/python3 ${./trust_project.py} "$user_data" ${rscode.version} "$@"
       ${prepare}
       ${lib.optionalString (workspaceDir != null) ''
         if [[ "$#" -eq 1 && -d "$1" ]]; then
-          workspace_path="$(${pkgs.python3}/bin/python3 ${./prepare_workspace.py} "$state" ${workspaceDir} "$1")"
+          workspace_path="$(${pkgs.python3}/bin/python3 ${./prepare_workspace.py} ${lib.optionalString (workspaceCargo != null) "--cargo ${lib.escapeShellArg workspaceCargo}"} "$state" ${workspaceDir} "$1")"
           set -- "$workspace_path"
         fi
       ''}
@@ -53,7 +59,7 @@ let
       gpu="''${RSCODE_GPU_WRAPPER:-auto}"
       editor="${rscode}/lib/rscode/rscode"
       cache="''${XDG_STATE_HOME:-$HOME/.local/state}/rscode/graphics"
-      args=(--user-data-dir "$state" --shared-data-dir "$state/shared" --extensions-dir ${extensionDir} --disable-extension tombi-toml.tombi)
+      args=(--user-data-dir "$user_data" --shared-data-dir "$state/shared" --extensions-dir ${extensionDir} --disable-extension tombi-toml.tombi)
       case "$gpu" in
         none) exec "$editor" "''${args[@]}" "$@" ;;
         auto|mesa) exec ${graphics.wrapper}/bin/rscode-graphics "$editor" "''${args[@]}" "$@" ;;
@@ -89,9 +95,9 @@ let
     ${lib.concatMapStringsSep "\n" (extension: ''
       test -f "${extensionDir}/${extension.vscodeExtUniqueId}/package.json"
     '') profileExtensions}
-    jq -e '."terminal.integrated.defaultProfile.osx" == "Nix Bash" and
-      ."terminal.integrated.profiles.osx"."Nix Bash" == ."terminal.integrated.profiles.linux"."Nix Bash"' ${settingsFile}
-    test -x "$(jq -r '."terminal.integrated.profiles.osx"."Nix Bash".path' ${settingsFile})"
+    jq -e '."terminal.integrated.defaultProfile.osx" == "Nix Fish" and
+      ."terminal.integrated.profiles.osx"."Nix Fish" == ."terminal.integrated.profiles.linux"."Nix Fish"' ${settingsFile}
+    test -x "$(jq -r '."terminal.integrated.profiles.osx"."Nix Fish".path' ${settingsFile})"
     jq -e '."git.confirmSync" == false and ."git.enableSmartCommit" == true and ."git.smartCommitChanges" == "all"' ${settingsFile}
     ${extraCheck}
     mkdir -p "$TMPDIR/home"

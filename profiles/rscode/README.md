@@ -24,8 +24,14 @@ registry settings from `~/.cargo`.
 The default Rust debug configurations send program output to the Debug Console.
 Use **Rust: debug binary (integrated terminal)** when the program needs interactive
 stdin and the editor terminal is available. CodeLLDB is given the Rust 1.99.1
-visualizers from the matching upstream release. The shared terminal profile sets
-both Linux and macOS-named settings because RSCode 1.151 reads the latter on Unix.
+visualizers from the matching upstream release. The terminal uses Nix-provided Fish. The Rust terminal starts Fish without
+loading host Fish configuration and initializes Nix-provided Starship, zoxide
+and McFly. Rust tasks and analyzer runnables invoke a Nix Cargo wrapper by
+absolute path. The launcher uses a separate editor instance for each Rust
+profile revision so an older running instance cannot retain its environment.
+Existing project task and launch files are preserved. The shared terminal
+profile sets both Linux and macOS-named settings because RSCode 1.151 reads
+the latter on Unix.
 
 Rust inlay hints show inferred local types, argument names, method-chain types, closure return types, and elided lifetimes. Use the command palette for **rust-analyzer: Expand macro recursively at caret**, **rust-analyzer (debug command): View Hir**, and **rust-analyzer (debug command): View Mir**. Place the caret inside the relevant Rust expression or macro first.
 

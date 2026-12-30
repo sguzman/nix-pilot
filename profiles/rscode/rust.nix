@@ -9,6 +9,7 @@ let
     inherit pkgs;
     version = rust.rustc.version;
   };
+  fishProfile = { "Nix Fish" = { path = "${environment.fishShell}/bin/nix-pilot-rust-fish"; args = []; }; };
   profile = import ./profile.nix {
     inherit pkgs rscode nib;
     name = "rust";
@@ -21,6 +22,15 @@ let
       (import ../../packages/rust-use-graph.nix { inherit pkgs; })
     ];
     settings = common.settings // workspace.settings // {
+      "rust-analyzer.runnables.command" = "${environment.cargoWrapper}/bin/cargo";
+      "rust-analyzer.cargo.extraEnv" = { CARGO = "${environment.cargoWrapper}/bin/cargo"; };
+      "code-runner.executorMap" = { rust = "${environment.cargoWrapper}/bin/cargo run"; };
+      "terminal.integrated.profiles.linux" = fishProfile;
+      "terminal.integrated.profiles.osx" = fishProfile;
+      "terminal.integrated.defaultProfile.linux" = "Nix Fish";
+      "terminal.integrated.defaultProfile.osx" = "Nix Fish";
+      "terminal.integrated.automationProfile.linux" = { path = "${environment.fishShell}/bin/nix-pilot-rust-fish"; };
+      "terminal.integrated.automationProfile.osx" = { path = "${environment.fishShell}/bin/nix-pilot-rust-fish"; };
       "rust-analyzer.server.path" = "${analyzer}/bin/rust-analyzer";
       "rust-analyzer.cargo.sysrootSrc" = "${rust.rustPlatform.rustLibSrc}";
       "lldb.script" = {
@@ -28,8 +38,13 @@ let
       };
     };
     workspaceDir = workspace.directory;
+    workspaceCargo = "${environment.cargoWrapper}/bin/cargo";
+    isolateInstance = true;
     runtimeInputs = rustTools ++ [ analyzer ] ++ environment.tools ++ environment.libraries;
-    prepare = environment.exports;
+    prepare = environment.exports + ''
+      export PATH="${environment.cargoWrapper}/bin:$PATH"
+      export VSCODE_CLI=1
+    '';
     extraCheck = ''
       ${workspace.checkExtensions profile.extensionDir}
       python3 -m unittest discover -s ${./.} -p "test_rust_profile.py"
@@ -46,8 +61,12 @@ let
       mkdir -p "$HOME"
       ${environment.exports}
       bash ${./check-rust.sh} ${rust.rustc.version} ${./fixtures/rust}
+      jq -e --arg cargo "${environment.cargoWrapper}/bin/cargo" \
+        '."rust-analyzer.runnables.command" == $cargo' ${profile.settings}
+      test -x ${environment.fishShell}/bin/nix-pilot-rust-fish
       bash ${./check-rust-isolation.sh} ${pkgs.writeText "rust-profile-exports.sh" environment.exports} \
-        ${environment.hostRunnerVariable} ${./fixtures/rust}
+        ${environment.hostRunnerVariable} ${./fixtures/rust} \
+        ${environment.cargoWrapper}/bin/cargo ${environment.fishShell}/bin/nix-pilot-rust-fish
     '';
   };
 in profile

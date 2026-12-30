@@ -31,7 +31,8 @@ in stdenv.mkDerivation {
     test -n "$llvm"
     makeWrapper "$out/lib/blood/blood" "$out/bin/blood" \
       --set-default BLOOD_LIBLLVM "$llvm" \
-      --set-default BLOOD_CLANG "${clang}/bin/clang"
+      --set-default BLOOD_CLANG "${clang}/bin/clang" \
+      --set-default BLOOD_CC "${clang}/bin/clang"
     runHook postInstall
   '';
   meta = {

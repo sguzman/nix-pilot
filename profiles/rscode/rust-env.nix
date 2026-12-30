@@ -44,6 +44,7 @@ let
     export RUSTC_WRAPPER=
     export RUSTC_WORKSPACE_WRAPPER=
     unset RUSTUP_HOME RUSTUP_TOOLCHAIN
+    unset CARGO_BUILD_RUSTC CARGO_BUILD_RUSTDOC CARGO_BUILD_RUSTC_WRAPPER CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER
     for variable in "''${!CARGO_TARGET_@}"; do
       case "$variable" in *_RUNNER) unset "$variable" ;; esac
     done

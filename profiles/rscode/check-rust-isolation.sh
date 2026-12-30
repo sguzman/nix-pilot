@@ -32,6 +32,7 @@ source "$exports_file"
 [[ "$(command -v rustc)" == "$RUSTC" ]]
 [[ "$RUSTC_WRAPPER" == "" && "$RUSTC_WORKSPACE_WRAPPER" == "" ]]
 [[ ! -v RUSTUP_HOME && ! -v RUSTUP_TOOLCHAIN ]]
+[[ ! -v CARGO_BUILD_RUSTC && ! -v CARGO_BUILD_RUSTC_WRAPPER && ! -v CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER ]]
 [[ "${!runner_variable}" == */bin/env ]]
 [[ ":$PATH:" != *"/mbx/bin:"* ]]
 export CARGO_NET_OFFLINE=true

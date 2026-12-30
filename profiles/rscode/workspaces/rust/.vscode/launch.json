@@ -12,7 +12,11 @@
         "cwd": "${workspaceFolder}"
       },
       "cwd": "${workspaceFolder}",
-      "args": []
+      "args": [],
+      "sourceLanguages": [
+        "rust"
+      ],
+      "terminal": "console"
     },
     {
       "name": "Rust: debug tests",
@@ -25,7 +29,11 @@
         "cwd": "${workspaceFolder}"
       },
       "cwd": "${workspaceFolder}",
-      "args": []
+      "args": [],
+      "sourceLanguages": [
+        "rust"
+      ],
+      "terminal": "console"
     },
     {
       "name": "Rust: debug examples",
@@ -39,7 +47,28 @@
         "cwd": "${workspaceFolder}"
       },
       "cwd": "${workspaceFolder}",
-      "args": []
+      "args": [],
+      "sourceLanguages": [
+        "rust"
+      ],
+      "terminal": "console"
+    },
+    {
+      "name": "Rust: debug binary (integrated terminal)",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": [
+          "build"
+        ],
+        "cwd": "${workspaceFolder}"
+      },
+      "cwd": "${workspaceFolder}",
+      "args": [],
+      "sourceLanguages": [
+        "rust"
+      ],
+      "terminal": "integrated"
     }
   ]
 }

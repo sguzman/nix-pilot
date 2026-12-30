@@ -24,6 +24,12 @@ let
     cp ${./shortcuts/extension.js} "$target/extension.js"
   '';
   ext = pkgs.vscode-extensions;
+  nixBashProfiles = {
+    "Nix Bash" = {
+      path = "${pkgs.bashInteractive}/bin/bash";
+      args = [ "--noprofile" "--norc" ];
+    };
+  };
 in {
   inherit taplo fromOpenVSX locked;
   extensions = [
@@ -76,12 +82,10 @@ in {
       "editor.formatOnSave" = true;
     };
     "alejandra.program" = "${pkgs.alejandra}/bin/alejandra";
-    "terminal.integrated.profiles.linux" = {
-      "Nix Bash" = {
-        path = "${pkgs.bashInteractive}/bin/bash";
-        args = [ "--noprofile" "--norc" ];
-      };
-    };
+    "terminal.integrated.profiles.linux" = nixBashProfiles;
     "terminal.integrated.defaultProfile.linux" = "Nix Bash";
+    # RSCode 1.151 uses the osx profile keys on Unix, including Linux.
+    "terminal.integrated.profiles.osx" = nixBashProfiles;
+    "terminal.integrated.defaultProfile.osx" = "Nix Bash";
   };
 }

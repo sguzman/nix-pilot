@@ -43,6 +43,10 @@ class RustProfileTests(unittest.TestCase):
         by_name = {task["label"]: task for task in tasks}
         self.assertEqual(by_name["Rust: check workspace"]["args"], ["check", "--workspace", "--all-targets"])
         self.assertIn("--lcov", by_name["Rust: coverage (LCOV)"]["args"])
+        launches = json.loads((ROOT / "launch.json").read_text())["configurations"]
+        self.assertEqual(launches[0]["terminal"], "console")
+        self.assertEqual(launches[0]["sourceLanguages"], ["rust"])
+        self.assertTrue(any(config.get("terminal") == "integrated" for config in launches))
         for task in tasks:
             self.assertEqual(task["command"], "cargo")
             self.assertNotIn("--all-features", task["args"])

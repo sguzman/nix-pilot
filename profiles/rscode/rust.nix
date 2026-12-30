@@ -5,6 +5,10 @@ let
   workspace = import ./workspace.nix { inherit pkgs; name = "rust"; };
   environment = import ./rust-env.nix { inherit pkgs rust llvm; };
   analyzer = pkgs.rust-analyzer.override { rustPlatform = rust.rustPlatform; };
+  formatters = import ../../packages/rust-lldb-formatters.nix {
+    inherit pkgs;
+    version = rust.rustc.version;
+  };
   profile = import ./profile.nix {
     inherit pkgs rscode nib;
     name = "rust";
@@ -19,6 +23,9 @@ let
     settings = common.settings // workspace.settings // {
       "rust-analyzer.server.path" = "${analyzer}/bin/rust-analyzer";
       "rust-analyzer.cargo.sysrootSrc" = "${rust.rustPlatform.rustLibSrc}";
+      "lldb.script" = {
+        lang.rust.formatters = "${formatters}";
+      };
     };
     workspaceDir = workspace.directory;
     runtimeInputs = rustTools ++ [ analyzer ] ++ environment.tools ++ environment.libraries;
@@ -28,6 +35,11 @@ let
       python3 -m unittest discover -s ${./.} -p "test_rust_profile.py"
       jq -e '[.[].identifier.id | ascii_downcase] | index("rust-lang.rust-analyzer") != null and index("vadimcn.vscode-lldb") != null' ${profile.extensionDir}/extensions.json
       jq -e '."rust-analyzer.check.command" == "clippy" and ."[rust]"."editor.formatOnSave" == true' ${profile.settings}
+      test -f ${formatters}/lldb_lookup.py
+      test -f ${formatters}/lldb_providers.py
+      test -f ${formatters}/rust_types.py
+      test -f ${formatters}/lldb_commands
+      jq -e --arg path "${formatters}" '."lldb.script".lang.rust.formatters == $path' ${profile.settings}
       export PATH="${lib.makeBinPath (rustTools ++ [ analyzer ] ++ environment.tools)}:$PATH"
       ${environment.exports}
       bash ${./check-rust.sh} ${rust.rustc.version} ${./fixtures/rust}

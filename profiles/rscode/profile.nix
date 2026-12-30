@@ -89,6 +89,9 @@ let
     ${lib.concatMapStringsSep "\n" (extension: ''
       test -f "${extensionDir}/${extension.vscodeExtUniqueId}/package.json"
     '') profileExtensions}
+    jq -e '."terminal.integrated.defaultProfile.osx" == "Nix Bash" and
+      ."terminal.integrated.profiles.osx"."Nix Bash" == ."terminal.integrated.profiles.linux"."Nix Bash"' ${settingsFile}
+    test -x "$(jq -r '."terminal.integrated.profiles.osx"."Nix Bash".path' ${settingsFile})"
     jq -e '."git.confirmSync" == false and ."git.enableSmartCommit" == true and ."git.smartCommitChanges" == "all"' ${settingsFile}
     ${extraCheck}
     mkdir -p "$TMPDIR/home"

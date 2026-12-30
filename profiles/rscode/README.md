@@ -12,6 +12,12 @@ Dependi shows dependency versions and links in `Cargo.toml`. Rust Feature Toggle
 
 Feature Toggler saves its selection in workspace settings. For a generated Rust workspace, the launcher preserves these selections when reopening the same project. Existing project workspace settings follow RSCode's normal precedence. Changes to other generated workspace content still require inspection before relaunching.
 
+The default Rust debug configurations send program output to the Debug Console.
+Use **Rust: debug binary (integrated terminal)** when the program needs interactive
+stdin and the editor terminal is available. CodeLLDB is given the Rust 1.99.1
+visualizers from the matching upstream release. The shared terminal profile sets
+both Linux and macOS-named settings because RSCode 1.151 reads the latter on Unix.
+
 Rust inlay hints show inferred local types, argument names, method-chain types, closure return types, and elided lifetimes. Use the command palette for **rust-analyzer: Expand macro recursively at caret**, **rust-analyzer (debug command): View Hir**, and **rust-analyzer (debug command): View Mir**. Place the caret inside the relevant Rust expression or macro first.
 
 Use **Rust: coverage (LCOV)** and then **Coverage Gutters: Watch** to view `lcov.info`. Audit and outdated checks may access the network. Flamegraphs require a working `perf` setup and host permissions. Dependency policy checks use the project’s `deny.toml` or cargo-deny defaults. Features are left at each project’s defaults because some projects have mutually exclusive features. Add project-specific settings in `.vscode/settings.json`.

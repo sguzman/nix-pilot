@@ -2,7 +2,25 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Run current Blood package",
+      "label": "Blood: run active file",
+      "type": "process",
+      "command": "blood-project",
+      "args": [
+        "run-file",
+        "--file",
+        "${file}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Blood: run package",
       "type": "process",
       "command": "blood-project",
       "args": [
@@ -13,14 +31,10 @@
       "options": {
         "cwd": "${workspaceFolder}"
       },
-      "group": {
-        "kind": "build",
-        "isDefault": true
-      },
       "problemMatcher": []
     },
     {
-      "label": "Check current Blood package",
+      "label": "Blood: check package",
       "type": "process",
       "command": "blood-project",
       "args": [
@@ -34,7 +48,35 @@
       "problemMatcher": []
     },
     {
-      "label": "Test current Blood package",
+      "label": "Blood: build debug",
+      "type": "process",
+      "command": "blood-project",
+      "args": [
+        "build",
+        "--file",
+        "${file}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Blood: build release",
+      "type": "process",
+      "command": "blood-project",
+      "args": [
+        "build-release",
+        "--file",
+        "${file}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Blood: test package",
       "type": "process",
       "command": "blood-project",
       "args": [
@@ -45,14 +87,72 @@
       "options": {
         "cwd": "${workspaceFolder}"
       },
+      "problemMatcher": [],
       "group": {
         "kind": "test",
         "isDefault": true
+      }
+    },
+    {
+      "label": "Blood: test in VM",
+      "type": "process",
+      "command": "blood-project",
+      "args": [
+        "test-vm",
+        "--file",
+        "${file}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
       },
       "problemMatcher": []
     },
     {
-      "label": "Lint current Blood package",
+      "label": "Blood: test release",
+      "type": "process",
+      "command": "blood-project",
+      "args": [
+        "test-release",
+        "--file",
+        "${file}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Blood: list tests",
+      "type": "process",
+      "command": "blood-project",
+      "args": [
+        "test-list",
+        "--file",
+        "${file}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Blood: filter tests",
+      "type": "process",
+      "command": "blood-project",
+      "args": [
+        "test",
+        "--file",
+        "${file}",
+        "--filter",
+        "${input:bloodTestFilter}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Blood: lint package",
       "type": "process",
       "command": "blood-project",
       "args": [
@@ -66,11 +166,11 @@
       "problemMatcher": []
     },
     {
-      "label": "Build current Blood package",
+      "label": "Blood: apply lint fixes",
       "type": "process",
       "command": "blood-project",
       "args": [
-        "build",
+        "lint-fix",
         "--file",
         "${file}"
       ],
@@ -78,6 +178,69 @@
         "cwd": "${workspaceFolder}"
       },
       "problemMatcher": []
+    },
+    {
+      "label": "Blood: show outline",
+      "type": "process",
+      "command": "blood-project",
+      "args": [
+        "outline",
+        "--file",
+        "${file}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Blood: show signatures",
+      "type": "process",
+      "command": "blood-project",
+      "args": [
+        "signatures",
+        "--file",
+        "${file}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Blood: run benchmarks",
+      "type": "process",
+      "command": "blood-project",
+      "args": [
+        "bench",
+        "--file",
+        "${file}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Blood: profile package",
+      "type": "process",
+      "command": "blood-project",
+      "args": [
+        "profile",
+        "--file",
+        "${file}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "bloodTestFilter",
+      "type": "promptString",
+      "description": "Test name filter"
     }
   ]
 }

@@ -1,10 +1,10 @@
-{ pkgs, rscode, nib, blood, bloodProject }:
+{ pkgs, rscode, nib, blood, bloodEnvironment }:
 let
   common = import ./common.nix { inherit pkgs; };
   workspace = import ./workspace.nix { inherit pkgs; name = "blood"; };
-  support = pkgs.runCommand "vscode-extension-local-tools-blood-support-0.1.0" {
+  support = pkgs.runCommand "vscode-extension-local-tools-blood-support-0.2.0" {
     passthru = {
-      version = "0.1.0";
+      version = "0.2.0";
       vscodeExtPublisher = "local-tools";
       vscodeExtName = "blood-support";
       vscodeExtUniqueId = "local-tools.blood-support";
@@ -25,15 +25,17 @@ let
       "blood.server.path" = "${blood}/bin/blood";
     };
     workspaceDir = workspace.directory;
-    runtimeInputs = [ blood bloodProject ];
-    prepare = ''export BLOOD_CPU="''${BLOOD_CPU:-generic}"'';
+    runtimeInputs = bloodEnvironment.tools;
+    prepare = bloodEnvironment.exports;
     extraCheck = ''
       ${workspace.checkExtensions profile.extensionDir}
       jq -e '."blood.server.path" == "${blood}/bin/blood"' ${profile.settings}
       jq -e '[.[].identifier.id | ascii_downcase] | index("local-tools.blood-support") != null and index("vadimcn.vscode-lldb") != null' ${profile.extensionDir}/extensions.json
       ${pkgs.nodejs}/bin/node --check ${./blood-extension}/extension.js
       ${pkgs.nodejs}/bin/node --test ${./blood-extension}/protocol.test.js
-      export PATH="${blood}/bin:${bloodProject}/bin:$PATH"
+      python3 -m unittest discover -s ${./.} -p "test_blood_project.py"
+      export PATH="${pkgs.lib.makeBinPath bloodEnvironment.tools}:$PATH"
+      ${bloodEnvironment.exports}
       export HOME="$TMPDIR/blood-home" BLOOD_CPU=generic
       mkdir -p "$HOME" "$TMPDIR/blood-fixture"
       cp -r ${./fixtures/blood}/. "$TMPDIR/blood-fixture/"
@@ -44,6 +46,8 @@ let
       blood-project test
       blood-project build
       test -x build/main
+      blood-project run-file --file src/main.blood | grep -x 42
+      python3 ${./check-blood-lsp.py} src/main.blood
     '';
   };
 in profile

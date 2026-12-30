@@ -257,7 +257,8 @@
         text = ''exec python3 ${./profiles/rscode/blood-project.py} "$@"'';
       };
       bloodTools = [ blood bloodProject ];
-      bloodEditor = import ./profiles/rscode/blood.nix { inherit pkgs rscode nib blood bloodProject; };
+      bloodEnvironment = import ./profiles/rscode/blood-env.nix { inherit pkgs blood bloodProject; };
+      bloodEditor = import ./profiles/rscode/blood.nix { inherit pkgs rscode nib blood bloodEnvironment; };
       pythonEditor = import ./profiles/rscode/python.nix { inherit pkgs rscode nib; };
       rubyEditor = import ./profiles/rscode/ruby.nix { inherit pkgs rscode nib; };
       vls = import ./packages/vls.nix { inherit pkgs; };
@@ -398,8 +399,8 @@
           shellHook = rustEnvironment.exports;
         };
         blood = mkDevShell {
-          packages = bloodTools ++ (with pkgs; [ git fish starship rom ]);
-          BLOOD_CPU = "generic";
+          packages = bloodEnvironment.tools ++ (with pkgs; [ fish starship rom ]);
+          shellHook = bloodEnvironment.exports;
         };
         python = mkDevShell {
           packages = pythonTools ++ (with pkgs; [ ty git fish starship rom ]);

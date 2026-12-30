@@ -2,12 +2,24 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Debug current Blood package",
+      "name": "Blood: debug package",
       "type": "lldb",
       "request": "launch",
-      "program": "${fileDirname}/../build/main",
-      "cwd": "${fileDirname}/..",
-      "preLaunchTask": "Build current Blood package"
+      "program": "${command:blood.debugBinary}",
+      "cwd": "${command:blood.packageDirectory}",
+      "preLaunchTask": "Blood: build debug",
+      "args": [],
+      "terminal": "console"
+    },
+    {
+      "name": "Blood: debug package (integrated terminal)",
+      "type": "lldb",
+      "request": "launch",
+      "program": "${command:blood.debugBinary}",
+      "cwd": "${command:blood.packageDirectory}",
+      "preLaunchTask": "Blood: build debug",
+      "args": [],
+      "terminal": "integrated"
     }
   ]
 }

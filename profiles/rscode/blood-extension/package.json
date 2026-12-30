@@ -2,7 +2,7 @@
   "name": "blood-support",
   "displayName": "Blood Support",
   "publisher": "local-tools",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Blood syntax and language server support for RSCode",
   "license": "MIT",
   "engines": {
@@ -13,7 +13,9 @@
   ],
   "main": "./extension.js",
   "activationEvents": [
-    "onLanguage:blood"
+    "onLanguage:blood",
+    "onCommand:blood.restartServer",
+    "onCommand:blood.showServerLog"
   ],
   "contributes": {
     "languages": [
@@ -48,6 +50,24 @@
     "breakpoints": [
       {
         "language": "blood"
+      }
+    ],
+    "commands": [
+      {
+        "command": "blood.restartServer",
+        "title": "Blood: Restart Language Server"
+      },
+      {
+        "command": "blood.showServerLog",
+        "title": "Blood: Show Language Server Log"
+      },
+      {
+        "command": "blood.packageDirectory",
+        "title": "Blood: Resolve Package Directory"
+      },
+      {
+        "command": "blood.debugBinary",
+        "title": "Blood: Resolve Debug Binary"
       }
     ]
   }

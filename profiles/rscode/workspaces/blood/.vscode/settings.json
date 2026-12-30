@@ -4,6 +4,21 @@
   },
   "[blood]": {
     "editor.tabSize": 4,
-    "editor.insertSpaces": true
-  }
+    "editor.insertSpaces": true,
+    "editor.formatOnSave": false
+  },
+  "files.watcherExclude": {
+    "**/build/**": true,
+    "**/.blood/**": true
+  },
+  "search.exclude": {
+    "**/build/**": true,
+    "**/.blood/**": true
+  },
+  "code-runner.executorMap": {
+    "blood": "blood-project run-file --file \"$fullFileName\""
+  },
+  "code-runner.runInTerminal": true,
+  "code-runner.saveFileBeforeRun": true,
+  "code-runner.ignoreSelection": true
 }

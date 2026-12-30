@@ -17,6 +17,15 @@ function location(item) {
   }
   return new vscode.Location(vscode.Uri.parse(item.uri), range(item.range));
 }
+function symbolKind(kind) {
+  return Number.isInteger(kind) && kind >= 1 && kind <= 26 ? kind - 1 : vscode.SymbolKind.Function;
+}
+function documentSymbol(item) {
+  const symbol = new vscode.DocumentSymbol(item.name, item.detail || "", symbolKind(item.kind),
+    range(item.range), range(item.selectionRange || item.range));
+  symbol.children = (item.children || []).map(documentSymbol);
+  return symbol;
+}
 function isSource(doc) {
   return doc.languageId === "blood" && doc.uri.scheme === "file" &&
     !["package.blood", "workspace.blood"].includes(path.basename(doc.fileName));
@@ -55,7 +64,7 @@ class Server {
     this.child.on("exit", (code, signal) => {
       if (!this.closed) this.fail(new Error(`Blood server exited (${code ?? signal})`));
     });
-    this.request("initialize", {
+    this.initialized = this.request("initialize", {
       processId: process.pid,
       rootUri: vscode.Uri.file(root).toString(),
       capabilities: {
@@ -67,11 +76,12 @@ class Server {
         }
       }
     }).then(() => {
-      if (this.closed) return;
+      if (this.closed) return false;
       this.notify("initialized", {});
       this.ready = true;
       for (const doc of this.documents.values()) this.sendOpen(doc);
-    }).catch(error => this.fail(error));
+      return true;
+    }).catch(error => { this.fail(error); return false; });
   }
 
   send(message) {
@@ -192,20 +202,43 @@ function activate(context) {
   function open(doc) { if (isSource(doc)) server(doc).open(doc); }
   for (const doc of vscode.workspace.textDocuments) open(doc);
   const selector = { language: "blood", scheme: "file" };
-  async function query(doc, pos, method) {
+  async function requestFor(doc, method, extra = {}) {
     if (!isSource(doc)) return null;
     const instance = servers.get(rootFor(doc));
-    if (!instance?.ready) return null;
+    if (!instance || !(await instance.initialized) || !instance.ready) return null;
     try {
-      return await instance.request(method, { textDocument: { uri: doc.uri.toString() },
-        position: { line: pos.line, character: pos.character } });
+      return await instance.request(method, { textDocument: { uri: doc.uri.toString() }, ...extra });
     } catch (error) {
       output.appendLine(`Blood request: ${error.message}`);
       return null;
     }
   }
+  function query(doc, pos, method) {
+    return requestFor(doc, method, { position: { line: pos.line, character: pos.character } });
+  }
+  function debugPackage() {
+    const doc = vscode.window.activeTextEditor?.document;
+    if (!doc || !isSource(doc) || !fs.existsSync(path.join(rootFor(doc), "package.blood"))) {
+      vscode.window.showErrorMessage("Open a Blood source file inside a package to debug.");
+      return undefined;
+    }
+    return rootFor(doc);
+  }
+  function restart() {
+    for (const instance of servers.values()) instance.stop();
+    servers.clear();
+    for (const doc of vscode.workspace.textDocuments) open(doc);
+    output.appendLine("Blood language servers restarted.");
+  }
   context.subscriptions.push(diagnostics, output,
     { dispose() { for (const instance of servers.values()) instance.stop(); } },
+    vscode.commands.registerCommand("blood.restartServer", restart),
+    vscode.commands.registerCommand("blood.packageDirectory", debugPackage),
+    vscode.commands.registerCommand("blood.debugBinary", () => {
+      const root = debugPackage();
+      return root ? path.join(root, "build", "main") : undefined;
+    }),
+    vscode.commands.registerCommand("blood.showServerLog", () => output.show(true)),
     vscode.workspace.onDidOpenTextDocument(open),
     vscode.workspace.onDidChangeTextDocument(e => {
       if (isSource(e.document)) servers.get(rootFor(e.document))?.change(e.document);
@@ -229,6 +262,32 @@ function activate(context) {
           else if (part.value) markdown.appendMarkdown(part.value + "\n\n");
         }
         return new vscode.Hover(markdown, result.range ? range(result.range) : undefined);
+      }
+    }),
+    vscode.languages.registerDocumentSymbolProvider(selector, {
+      async provideDocumentSymbols(doc) {
+        const result = await requestFor(doc, "textDocument/documentSymbol");
+        return (result || []).map(documentSymbol);
+      }
+    }),
+    vscode.languages.registerFoldingRangeProvider(selector, {
+      async provideFoldingRanges(doc) {
+        const result = await requestFor(doc, "textDocument/foldingRange");
+        return (result || []).map(item => {
+          const kinds = { comment: vscode.FoldingRangeKind.Comment, imports: vscode.FoldingRangeKind.Imports,
+            region: vscode.FoldingRangeKind.Region };
+          return new vscode.FoldingRange(item.startLine, item.endLine, kinds[item.kind]);
+        });
+      }
+    }),
+    vscode.languages.registerWorkspaceSymbolProvider({
+      async provideWorkspaceSymbols(queryText) {
+        const results = await Promise.all([...servers.values()].filter(s => s.ready).map(async server => {
+          try { return await server.request("workspace/symbol", { query: queryText }); }
+          catch (error) { output.appendLine(`Blood symbols: ${error.message}`); return []; }
+        }));
+        return results.flat().map(item => new vscode.SymbolInformation(
+          item.name, symbolKind(item.kind), item.containerName || "", location(item.location)));
       }
     }),
     vscode.languages.registerDefinitionProvider(selector, {

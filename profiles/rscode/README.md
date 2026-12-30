@@ -189,14 +189,32 @@ untracked files. If changes are already staged, the normal staged commit applies
 ## Blood
 
 Open a Blood project with `nix run github:sguzman/nix-pilot#rscode-blood -- .`.
-Use `nix develop github:sguzman/nix-pilot#blood` for the command-line tools.
+Enter the command-line environment with `nix develop github:sguzman/nix-pilot#blood`.
+The shell provides Blood 0.0.25, Clang, LLVM, LLDB and `blood-project`.
+It defaults to generic CPU code generation. Set `BLOOD_CPU` or `BLOOD_CC` to
+override the defaults.
 
-The profile pins Blood 0.0.25 and includes the upstream TextMate grammar,
-diagnostics, hover and go-to-definition via `blood lsp`, and CodeLLDB.
+The profile includes the upstream TextMate grammar, a client for `blood lsp`,
+CodeLLDB, Code Runner, Error Lens and GitLens. The server supplies diagnostics,
+hover, definitions, document and workspace symbols, and folding. Use **Blood:
+Show Language Server Log** or **Blood: Restart Language Server** from the
+command palette for troubleshooting.
+
+Open a `.blood` source file. **Ctrl+Shift+B** runs the active file. **Run Task**
+also offers package checks, debug and release builds, test modes, linting,
+outlines, signatures, benchmarks and profiling. The lint-fix task edits files
+when explicitly run. **F5** builds a package with symbols and launches CodeLLDB.
+Existing project `.vscode/` files take precedence over generated tasks and
+launch settings. Code Runner can run a saved standalone Blood file as well.
+
+From the shell, use `blood-project run-file --file path/to/file.blood` for a
+standalone file or `blood-project run --file path/to/file.blood` for the package
+entry. Pass program arguments after `--`. Use `blood-project --help` for the
+other actions. Blood is pre-alpha. The pinned release has no formatter, and its
+language server does not provide completion or rename.
+
 The local extension is under `profiles/rscode/blood-extension/` and includes
-the upstream MIT license. Open a source file in a package's `src/` directory
-to run, check, test, lint, build or debug it using the workspace tasks and F5.
-The compiler is pre-alpha and its syntax can change between releases.
-
-Build the profile and exercise its compiler smoke fixture with
+the upstream MIT license. Build and test the profile with
 `nix build .#checks.x86_64-linux.rscode-blood -L` from a nix-pilot checkout.
+The check exercises the compiler, active-file execution, LSP requests and
+diagnostics, and the editor extension scanner.

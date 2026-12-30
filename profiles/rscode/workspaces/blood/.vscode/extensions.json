@@ -1,6 +1,9 @@
 {
   "recommendations": [
     "local-tools.blood-support",
-    "vadimcn.vscode-lldb"
+    "vadimcn.vscode-lldb",
+    "usernamehw.errorlens",
+    "eamodio.gitlens",
+    "formulahendry.code-runner"
   ]
 }

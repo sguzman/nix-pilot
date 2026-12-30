@@ -36,10 +36,34 @@ in {
     (fromOpenVSX locked."tamasfe.even-better-toml")
     (fromOpenVSX locked."eamodio.gitlens")
     (fromOpenVSX locked."usernamehw.errorlens")
+    (fromOpenVSX locked."mechatroner.rainbow-csv")
+    (fromOpenVSX locked."oderwat.indent-rainbow")
+    (fromOpenVSX locked."gruntfuggly.scoper")
   ];
   settings = {
     "workbench.iconTheme" = "vscode-icons";
     "editor.minimap.enabled" = false;
+    "editor.fontFamily" = "'RSCode Editor Mono', 'Monaspace Krypton', monospace";
+    "editor.fontWeight" = "400";
+    "editor.fontSize" = 14;
+    "editor.lineHeight" = 22;
+    "terminal.integrated.fontFamily" = "'RSCode Editor Mono', 'Monaspace Krypton', monospace";
+    "terminal.integrated.fontWeight" = "400";
+    "editor.bracketPairColorization.enabled" = true;
+    "editor.guides.bracketPairs" = true;
+    "editor.guides.indentation" = true;
+    "editor.guides.highlightActiveIndentation" = true;
+    "editor.stickyScroll.enabled" = true;
+    "editor.stickyScroll.maxLineCount" = 4;
+    "breadcrumbs.enabled" = true;
+    "editor.renderWhitespace" = "selection";
+    "indentRainbow.colors" = [
+      "rgba(255,255,64,0.07)" "rgba(127,255,127,0.07)"
+      "rgba(255,127,255,0.07)" "rgba(79,236,236,0.07)"
+    ];
+    "scoper.highlightColor" = "#8090b018";
+    "scoper.endColor" = "#8090b050";
+    "scoper.overviewColor" = "#8090b080";
     "editor.mouseWheelZoom" = true;
     "git.confirmSync" = false;
     "git.enableSmartCommit" = true;

@@ -242,6 +242,7 @@
 
       rscode = import ./packages/rscode.nix { inherit pkgs; };
       rscodeGraphics = import ./packages/rscode-graphics.nix { inherit pkgs; };
+      rscodeFonts = import ./packages/rscode-fonts.nix { inherit pkgs; };
       rustEditor = import ./profiles/rscode/rust.nix { inherit pkgs rscode rust llvm rustTools; };
       pythonEditor = import ./profiles/rscode/python.nix { inherit pkgs rscode; };
       rubyEditor = import ./profiles/rscode/ruby.nix { inherit pkgs rscode; };
@@ -304,6 +305,7 @@
       };
       checks = {
         rscode-graphics = rscodeGraphics.check;
+        rscode-fonts = rscodeFonts.check;
         rscode-rust = rustEditor.check;
         rscode-python = pythonEditor.check;
         rscode-ruby = rubyEditor.check;

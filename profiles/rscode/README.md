@@ -76,6 +76,14 @@ Run `nix build .#checks.x86_64-linux.rscode-python -L`. The check builds the edi
 
 RSCode packaging follows its [upstream Nix expression](https://github.com/rokartur/rscode/blob/main/flake.nix). Release hashes come from the upstream release manifest. The Open VSX hashes come from the [nix-vscode-extensions index](https://github.com/nix-community/nix-vscode-extensions/blob/master/data/cache/open-vsx-latest.json). Update versions and hashes together.
 
+## Editor comfort
+
+All language profiles include Rainbow CSV, Indent Rainbow and Scoper. Bracket guides, sticky scroll, breadcrumbs and selection whitespace are enabled. The color theme remains unchanged.
+
+The editor and terminal use Monaspace Krypton Bold for ordinary text and ExtraBold for bold text. RSCode's syntax renderer requests weights 400 and 700, so the Nix build remaps those two original faces into a family named `RSCode Editor Mono`. The original outlines are preserved. The remapped family is isolated to the launcher through Fontconfig and includes the upstream OFL license. The font is available on Linux through the launcher without a separate installation.
+
+Run `nix build .#checks.x86_64-linux.rscode-fonts -L` to verify font discovery and weight selection. Extension loading and the visual appearance still need desktop QA.
+
 ## Graphics on Linux
 
 RSCode uses a pinned, Nix-built Mesa and Vulkan wrapper by default on non-NixOS systems. It is included in the package and all language launchers. No separate nixGL installation or per-launch build is needed. Systems with `/run/opengl-driver` use their native graphics environment.

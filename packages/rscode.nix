@@ -2,6 +2,7 @@
 { pkgs }:
 let
   graphics = import ./rscode-graphics.nix { inherit pkgs; };
+  fonts = import ./rscode-fonts.nix { inherit pkgs; };
   release = builtins.fromJSON (builtins.readFile ./rscode-release.json);
   arch = { x86_64-linux = "x64"; aarch64-linux = "arm64"; }.${pkgs.stdenv.hostPlatform.system};
 in
@@ -30,6 +31,8 @@ pkgs.stdenv.mkDerivation {
     cp -R . "$out/lib/rscode"
     cat > "$out/bin/rscode" <<EOF
     #!${pkgs.runtimeShell}
+    export FONTCONFIG_FILE=${fonts.config}
+    export PATH="${pkgs.lib.getBin pkgs.fontconfig}/bin:\$PATH"
     exec ${graphics.wrapper}/bin/rscode-graphics "$out/lib/rscode/bin/rscode" "\$@"
     EOF
     chmod +x "$out/bin/rscode"

@@ -40,5 +40,23 @@
     "name": "errorlens",
     "version": "3.30.0",
     "hash": "sha256-sjYAD1CZi5kiibLTVNy9T8mbZMdYUO68u5hveiEMNPQ="
+  },
+  "mechatroner.rainbow-csv": {
+    "publisher": "mechatroner",
+    "name": "rainbow-csv",
+    "version": "3.24.1",
+    "hash": "sha256-Dst9o/sqVFF81B/OjoWNYnbqhSO+1vv9ZNXtKBvXUUo="
+  },
+  "oderwat.indent-rainbow": {
+    "publisher": "oderwat",
+    "name": "indent-rainbow",
+    "version": "8.4.0",
+    "hash": "sha256-HiQupoNpIe0744lnPj/nwmL4Q2d8VauzIHDcBZC4NRw="
+  },
+  "gruntfuggly.scoper": {
+    "publisher": "Gruntfuggly",
+    "name": "scoper",
+    "version": "0.0.13",
+    "hash": "sha256-bPnPxDB4beT7+jH5wPhRbjq26dV0ioqcsJlUxVnDfSQ="
   }
 }

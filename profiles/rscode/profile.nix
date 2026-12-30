@@ -3,6 +3,7 @@
 let
   inherit (pkgs) lib;
   graphics = import ../../packages/rscode-graphics.nix { inherit pkgs; };
+  fonts = import ../../packages/rscode-fonts.nix { inherit pkgs; };
   extensionDir = pkgs.runCommand "rscode-${name}-extensions" { } ''
     mkdir -p "$out"
     ${lib.concatMapStringsSep "\n" (extension: ''
@@ -13,8 +14,9 @@ let
   settingsFile = pkgs.writeText "rscode-${name}-settings.json" (builtins.toJSON settings);
   launcher = pkgs.writeShellApplication {
     name = "rscode-${name}";
-    runtimeInputs = [ pkgs.coreutils pkgs.jq pkgs.util-linux pkgs.python3 ] ++ runtimeInputs;
+    runtimeInputs = [ pkgs.coreutils pkgs.jq pkgs.util-linux pkgs.python3 pkgs.fontconfig ] ++ runtimeInputs;
     text = ''
+      export FONTCONFIG_FILE=${fonts.config}
       if [[ "$#" -eq 0 ]]; then set -- .; fi
       state="''${XDG_STATE_HOME:-$HOME/.local/state}/rscode/${name}"
       mkdir -p "$state/User"

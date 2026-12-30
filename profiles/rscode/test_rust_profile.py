@@ -33,6 +33,11 @@ class RustProfileTests(unittest.TestCase):
         settings = json.loads((ROOT / "settings.json").read_text())
         self.assertEqual(settings["[rust]"]["editor.defaultFormatter"], "rust-lang.rust-analyzer")
         self.assertEqual(settings["rust-analyzer.check.command"], "clippy")
+        for hint in ("typeHints", "parameterHints", "chainingHints"):
+            self.assertIs(settings[f"rust-analyzer.inlayHints.{hint}.enable"], True)
+        for hint in ("closureReturnTypeHints", "lifetimeElisionHints"):
+            self.assertEqual(settings[f"rust-analyzer.inlayHints.{hint}.enable"], "always")
+        self.assertEqual(settings["editor.inlayHints.enabled"], "on")
         self.assertEqual(settings["coverage-gutters.coverageFileNames"], ["lcov.info"])
         tasks = json.loads((ROOT / "tasks.json").read_text())["tasks"]
         by_name = {task["label"]: task for task in tasks}

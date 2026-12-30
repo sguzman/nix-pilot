@@ -12,6 +12,15 @@ Dependi shows dependency versions and links in `Cargo.toml`. Rust Feature Toggle
 
 Feature Toggler saves its selection in workspace settings. For a generated Rust workspace, the launcher preserves these selections when reopening the same project. Existing project workspace settings follow RSCode's normal precedence. Changes to other generated workspace content still require inspection before relaunching.
 
+The Rust profile and Rust development shell use the pinned Nix Cargo, compiler,
+formatter, Clippy and analyzer. They keep Cargo's user configuration and cache
+under `$XDG_CACHE_HOME/nix-pilot/rust/cargo` (default `~/.cache/nix-pilot/rust/cargo`)
+and isolate the analyzer's user configuration. Native runs use Nix's `env` as a
+pass-through runner. Host compiler wrappers and runner environment variables
+are cleared for the profile. Project Cargo configuration remains available for
+cross-target builds. The isolated Cargo home does not inherit credentials or
+registry settings from `~/.cargo`.
+
 The default Rust debug configurations send program output to the Debug Console.
 Use **Rust: debug binary (integrated terminal)** when the program needs interactive
 stdin and the editor terminal is available. CodeLLDB is given the Rust 1.99.1

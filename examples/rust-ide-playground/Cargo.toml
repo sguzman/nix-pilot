@@ -1,0 +1,10 @@
+[package]
+name = "rust-ide-playground"
+version = "0.1.0"
+edition = "2021"
+description = "A small offline playground for the RSCode Rust profile"
+publish = false
+
+[features]
+default = []
+shout = []

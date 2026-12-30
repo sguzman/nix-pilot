@@ -8,6 +8,7 @@ on:
       - "flake.lock"
       - "packages/**"
       - "profiles/rscode/**"
+      - "examples/rust-ide-playground/**"
       - "scripts/check.sh"
       - "scripts/check-nib-lsp.py"
       - ".github/workflows/rscode.yml"
@@ -17,6 +18,7 @@ on:
       - "flake.lock"
       - "packages/**"
       - "profiles/rscode/**"
+      - "examples/rust-ide-playground/**"
       - "scripts/check.sh"
       - "scripts/check-nib-lsp.py"
       - ".github/workflows/rscode.yml"
@@ -43,3 +45,13 @@ jobs:
           .#checks.x86_64-linux.rscode-python
           .#checks.x86_64-linux.rscode-ruby
           .#checks.x86_64-linux.rscode-v
+
+      - name: Test Rust IDE playground
+        run: |
+          nix develop .#rust --command bash -euc '
+            cd examples/rust-ide-playground
+            cargo fmt --all -- --check
+            cargo clippy --offline --all-targets --all-features -- -D warnings
+            cargo test --offline
+            cargo test --offline --all-features
+          '

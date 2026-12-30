@@ -1,8 +1,0 @@
-# Edit with tack or by hand. Nix reads pins.lock.json.
-[inputs.nixpkgs]
-url = "github:NixOS/nixpkgs/release-26.11"
-type = "fetch"
-
-[inputs.nib-src]
-url = "github:manic-systems/nib"
-type = "fetch"
